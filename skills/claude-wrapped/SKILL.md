@@ -1,0 +1,72 @@
+---
+name: claude-wrapped
+description: Use when someone asks for their Claude Wrapped, a wrapped, year in review or recap of their Claude Code usage, a shareable card or image of their Claude Code stats (tokens, cost, prompts, commits, streaks, agent hours), or how much Claude they used this year to post on X or LinkedIn.
+---
+
+# Claude Wrapped
+
+A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and draws a share card. The numbers come from the script. You write the card's sentence. Nothing is sent anywhere.
+
+`W` below is `<this skill's base directory>/scripts/wrapped.mjs` (Node 18 or later, nothing to install).
+
+## Steps
+
+1. **Stats.** `node W stats`
+   It prints a JSON summary; its `stats_file` is the file step 3 needs. The period is this calendar year unless the person asks otherwise: `--year 2025`, `--days 30`, `--since 2026-06-01`. Commits are read from the repositories opened with Claude Code and their neighbours in the same folder; `--repos <folder>` adds another folder of repositories.
+
+2. **Write the card text to a file.** Create `card.json` next to the stats file: `{"line": "..."}`
+   - `line` is yours to write: one or two short sentences in English, 100 characters at most, built from two or three numbers of the summary and saying something about how this person works. For a summary with `median_prompt_words: 4`, `longest_run_minutes: 190` and `night_share_pct: 41`: `Four words, then three hours of silence. Mostly after midnight.` Write a new one from this person's numbers; every number in it is in the summary.
+   - Add `"name"`, `"handle"` or `"title"` only when the person gave them. Otherwise the card uses the first name from git (or the computer's user name) and the profile from the summary, `archetype.name`. `title` (24 characters at most) replaces that profile name.
+
+   The file is how the text reaches the card intact: a `$` or a quote typed on a command line gets eaten by the shell. Without `line`, the card shows `archetype.line`, a sentence the script builds from the numbers.
+
+3. **Render.** `node W render --stats <stats_file> --card <card.json> --theme ink --open`
+   Writes `claude-wrapped-orbit-<theme>.png` (2160 × 2700) and the same card as `.html` into `~/Downloads` (`--out <dir>` to change), replacing any earlier file of that theme. `--open` opens the PNG.
+   Themes: `ink` (the default, black and white), `luxe`, `paper`, `signal`, `cobalt`, `lime`, `blueprint`, `aurora`, `ember`, `neon`. Use the one the person named; if they want to choose, `--theme all` renders the ten.
+   Two other layouts exist for people who ask, without themes: `--style print` (a front page) and `--style receipt` (a till roll).
+
+4. **Hand over.** Your reply has four parts, in this order:
+   - the path of the PNG;
+   - what the card covers, in one line: the period on record, and how many days of logs the token and cost figures count;
+   - the tokens, the retail cost and one more number of your choice;
+   - a caption ready to post: English, first person, under 240 characters, the profile name and two numbers that stand on their own (prompts, commits, agents at once, streak).
+
+## What is on the card
+
+One bar per day around the ring; a longer bar is a busier day (prompts and commits). The highlighted bar is the busiest day, the dot marks where the period starts. Around it: numbers, the dates, the first name, the handle, the profile and your sentence.
+
+The card is made to be posted in public, so that is the whole list: project names, file paths and prompt text stay on this computer, and out of the caption too. Model names are fine. The `.html` holds the same card and the daily counts it is drawn from, no names, paths or text.
+
+The card says "unofficial" because it is; the script writes that credit.
+
+## What the numbers mean
+
+| Summary field | Meaning |
+|---|---|
+| `period_on_record`, `active_days`, `longest_streak_days` | From the first day with any trace (a prompt, a log or a commit) to the last |
+| `commits_with_claude` | Commits the person authored that carry a `Co-Authored-By: Claude` line, read from git. This goes back furthest |
+| `prompts`, `peak_hour`, `weekday_share_pct`, `night_share_pct`, `median_prompt_words` | What the person typed, since `prompts_since` |
+| `pleases`, `thanks`, `swears` | Counted in what they typed, in several languages (French "stp" counts as a please) |
+| `tokens`, `retail_usd`, `sessions`, `tool_calls`, `subagents`, `lines_added` | The session logs. Claude Code deletes old ones (30 days by default, setting `cleanupPeriodDays`), so these count only the days that still have logs: the figure in `session_logs_cover`, printed on the card as "days of logs" |
+| `retail_usd` | What the API lists for those tokens. Not what a subscription costs |
+| `agent_hours`, `clock_hours` | Time agents spent working, added across agents; and the hours during which at least one was working |
+| `parallel_agents_peak` | The most agents working at the same moment |
+| `longest_run_minutes` | The longest stretch of work on a single prompt |
+| `score` | The card's own 0 to 100 scale, from rules in the script. No ranking against other people exists |
+
+## Getting a fuller year
+
+Token and cost figures go back only as far as the session logs. Three things extend the card; offer the ones that apply and let the person decide:
+
+- repositories kept somewhere Claude Code was never opened: `--repos <folder>` in step 1;
+- Claude Code used on another computer: copy its `~/.claude/history.jsonl` and `~/.claude/projects` into a folder here, then add `--config-dir ~/.claude,<that folder>` in step 1;
+- next year: raising `cleanupPeriodDays` in `~/.claude/settings.json` keeps session logs longer. They are large (gigabytes a month for heavy use) and it is the person's setting to change.
+
+## When something goes wrong
+
+| Symptom | Fix |
+|---|---|
+| `png` is `null` in the output | No Chrome, Chromium, Edge or Brave was found. Open the `.html` and press "Save image", or set `CHROME_PATH` and render again |
+| `the line is N characters` | Shorten it to 100 |
+| `No Claude Code activity found` | Nothing in that period. Try `--days 365`, or `--config-dir <path>` if the logs live elsewhere |
+| `commits_with_claude` is `none found` | Git attribution is off, or the repositories live where Claude Code was never opened. Try `--repos <folder>` |

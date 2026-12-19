@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Wrapped</title>
+<style id="fonts">/*__FONTS__*/</style>
+<style id="css">
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:#131211;color:#eee;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px 0 32px}
+#stage{width:1080px;height:1350px;flex:none;zoom:var(--z,1);border-radius:10px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#card{width:1080px;height:1350px;position:relative;overflow:hidden}
+#bar{display:flex;gap:10px;align-items:center;font:500 14px/1 Inter,system-ui,sans-serif;color:#a8a29a}
+#bar button{font:600 14px/1 Inter,system-ui,sans-serif;color:#131211;background:#f6f1e7;border:0;border-radius:999px;padding:12px 20px;cursor:pointer}
+#bar button:active{transform:scale(.97)}
+body.shot{display:block;padding:0;background:none}
+body.shot #bar{display:none}
+body.shot #stage{zoom:1;border-radius:0;box-shadow:none}
+.grain{position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* ───────────── ORBIT: the period drawn as a ring. One layout, several themes ───────────── */
+.orbit{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:54px 64px 52px;
+  --bg:#0B0A09;--fg:#F6F1E7;--mut:rgba(246,241,231,.66);--dim:rgba(246,241,231,.58);--hair:rgba(246,241,231,.15);--accent:var(--fg);
+  --num:700 150px/.9 Inter,sans-serif;--num-ls:-.055em;
+  --unit:500 31px/1.2 Inter,sans-serif;--unit-c:var(--mut);
+  --title:italic 400 108px/1 "Instrument Serif",serif;--title-ls:-.015em;--title-tt:none;
+  --stat:600 60px/1 Inter,sans-serif;--stat-ls:-.045em;
+  background-color:var(--bg);color:var(--fg)}
+.orbit .glow{display:none;position:absolute;inset:0}
+.orbit .grain{opacity:.42;mix-blend-mode:soft-light}
+.orbit>*:not(.glow):not(.grain){position:relative}
+.o-top{width:100%;display:flex;justify-content:space-between;align-items:center;font:500 18px/1 "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.o-top b{color:var(--fg);font-weight:600}
+.o-top em{font-style:normal;font-weight:700;color:var(--accent)}
+.o-ring{width:776px;height:776px;margin-top:-10px}
+.o-ring svg{width:100%;height:100%;overflow:visible;display:block}
+.o-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.o-kicker{font:500 16px/1 "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:16px}
+.o-num{font:var(--num);letter-spacing:var(--num-ls);white-space:nowrap}
+.o-unit{font:var(--unit);color:var(--unit-c);margin-top:14px;letter-spacing:-.015em}
+.o-sub{font:500 15px/1 "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-top:14px}
+.o-title{font:var(--title);letter-spacing:var(--title-ls);text-transform:var(--title-tt);margin-top:0;text-align:center;white-space:nowrap}
+.o-line{font:400 27px/1.38 Inter,sans-serif;color:var(--mut);max-width:800px;text-align:center;margin-top:18px;text-wrap:balance}
+.o-stats{width:100%;display:grid;grid-template-columns:repeat(4,1fr);margin-top:auto;border-top:1px solid var(--hair)}
+.o-stat{padding:26px 0 0 26px;border-left:1px solid var(--hair)}
+.o-stat:first-child{border-left:0;padding-left:0}
+.o-stat b{display:block;width:max-content;font:var(--stat);letter-spacing:var(--stat-ls);white-space:nowrap}
+.o-stat span{display:block;margin-top:13px;font:500 14.5px/1.3 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.o-foot{width:100%;display:flex;justify-content:space-between;align-items:baseline;margin-top:40px;font:500 16px/1 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.o-foot b{color:var(--fg);font-weight:600;text-transform:none;letter-spacing:.02em}
+.o-foot .cmd{text-transform:none;letter-spacing:.02em;color:var(--fg);font-weight:600}
+/* themes */
+.t-neon .glow{display:block;background:radial-gradient(58% 42% at 50% 33%,rgba(255,122,69,.17),transparent 70%),radial-gradient(50% 38% at 92% 100%,rgba(139,92,246,.16),transparent 70%),radial-gradient(45% 34% at 0% 96%,rgba(240,70,138,.11),transparent 70%)}
+.t-ink{--bg:#0C0C0B;--fg:#F2EEE6;--mut:rgba(242,238,230,.64);--dim:rgba(242,238,230,.58);--hair:rgba(242,238,230,.16);--accent:#FF5A2B}
+.t-ember{--bg:#0D0907;--fg:#FBEFE2;--mut:rgba(251,239,226,.66);--dim:rgba(251,239,226,.58);--hair:rgba(251,239,226,.15);--accent:#FF8A3D}
+.t-ember .glow{display:block;background:radial-gradient(55% 40% at 50% 34%,rgba(255,110,40,.13),transparent 70%)}
+.t-luxe{--bg:#0A0907;--fg:#F3EAD7;--mut:rgba(243,234,215,.64);--dim:rgba(216,181,106,.78);--hair:rgba(216,181,106,.32);--accent:#D8B56A;
+  --num:400 166px/.82 "Instrument Serif",serif;--num-ls:-.03em;--unit:italic 400 40px/1.1 "Instrument Serif",serif;--unit-c:#D8B56A;
+  --stat:400 70px/.92 "Instrument Serif",serif;--stat-ls:-.02em}
+.t-paper{--bg:#F1ECE1;--fg:#17130E;--mut:rgba(23,19,14,.74);--dim:rgba(23,19,14,.64);--hair:rgba(23,19,14,.24);--accent:#D4421C;
+  --num:400 170px/.82 "Instrument Serif",serif;--num-ls:-.03em;--unit:italic 400 42px/1.1 "Instrument Serif",serif;--unit-c:#D4421C}
+.t-paper .grain{opacity:.5;mix-blend-mode:multiply}
+.t-signal{--bg:#E3412A;--fg:#FFF2E2;--mut:rgba(255,242,226,.86);--dim:rgba(255,242,226,.8);--hair:rgba(255,242,226,.36);--accent:#1C0D08}
+.t-signal .grain{opacity:.32;mix-blend-mode:multiply}
+.t-cobalt{--bg:#1D39F0;--fg:#FFFFFF;--mut:rgba(255,255,255,.82);--dim:rgba(255,255,255,.76);--hair:rgba(255,255,255,.3);--accent:#D9FF3F;
+  --num:800 150px/.9 Inter,sans-serif;--title:800 94px/1.05 Inter,sans-serif;--title-ls:-.05em;--stat:700 60px/1 Inter,sans-serif}
+.t-cobalt .grain{opacity:.28;mix-blend-mode:multiply}
+.t-lime{--bg:#D6FF3D;--fg:#10130A;--mut:rgba(16,19,10,.78);--dim:rgba(16,19,10,.7);--hair:rgba(16,19,10,.3);--accent:#10130A;
+  --num:800 150px/.9 Inter,sans-serif;--title:800 94px/1.05 Inter,sans-serif;--title-ls:-.05em;--stat:700 60px/1 Inter,sans-serif}
+.t-lime .grain{opacity:.3;mix-blend-mode:multiply}
+.t-blueprint{--bg:#0A1B3D;--fg:#E4EDFF;--mut:rgba(228,237,255,.72);--dim:rgba(228,237,255,.64);--hair:rgba(228,237,255,.24);--accent:#FFD84A;
+  --num:700 120px/.9 "JetBrains Mono",monospace;--num-ls:-.07em;--unit:500 26px/1.2 "JetBrains Mono",monospace;
+  --title:700 62px/1.15 "JetBrains Mono",monospace;--title-ls:-.01em;--title-tt:uppercase;
+  --stat:700 50px/1.15 "JetBrains Mono",monospace;--stat-ls:-.06em;
+  background-image:linear-gradient(rgba(228,237,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(228,237,255,.06) 1px,transparent 1px);background-size:45px 45px}
+.t-blueprint .o-title{margin-top:22px}
+.t-aurora{--bg:#F4F1EC;--fg:#16161A;--mut:rgba(22,22,26,.72);--dim:rgba(22,22,26,.62);--hair:rgba(22,22,26,.16);--accent:#5B4BFF}
+.t-aurora .glow{display:block;background:radial-gradient(46% 34% at 20% 18%,rgba(255,196,160,.9),transparent 72%),radial-gradient(44% 34% at 84% 30%,rgba(201,190,255,.9),transparent 72%),radial-gradient(60% 40% at 50% 98%,rgba(176,232,214,.85),transparent 72%)}
+.t-aurora .grain{opacity:.4;mix-blend-mode:multiply}
+
+/* ───────────── PRINT: light, editorial, a front page ───────────── */
+.print{position:absolute;inset:0;background:#F1ECE1;color:#17130E;padding:50px 64px 44px;display:flex;flex-direction:column;--ink:#17130E;--accent:#D4421C}
+.print .grain{opacity:.5;mix-blend-mode:multiply}
+.print>*:not(.grain){position:relative}
+.p-rule{height:0;border-top:1.5px solid var(--ink)}
+.p-rule.thick{border-top-width:5px}
+.p-mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:20px 0 12px}
+.p-mast .side{font:500 14px/1.5 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.p-mast .side:last-child{text-align:right}
+.p-name{font:400 92px/.95 "Instrument Serif",serif;letter-spacing:-.02em;white-space:nowrap}
+.p-date{display:flex;justify-content:space-between;padding:11px 0;font:500 14px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.p-hero{display:flex;align-items:flex-end;gap:30px;padding:26px 0 0}
+.p-big{font:400 352px/.74 "Instrument Serif",serif;letter-spacing:-.03em;margin-left:-5px;padding-bottom:26px}
+.p-unit{padding-bottom:32px;font:italic 400 96px/.92 "Instrument Serif",serif;letter-spacing:-.02em}
+.p-unit em{display:block;font-style:italic;color:var(--accent)}
+.p-deck{font:400 27px/1.38 Inter,sans-serif;max-width:900px;padding:6px 0 24px;letter-spacing:-.01em}
+.p-deck b{font-weight:650}
+.p-mid{display:grid;grid-template-columns:.92fr 1fr;gap:56px;padding:24px 0 22px;flex:1}
+.p-label{font:600 13.5px/1 "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
+.p-title{font:400 78px/.95 "Instrument Serif",serif;letter-spacing:-.02em}
+.p-line{font:italic 400 33px/1.22 "Instrument Serif",serif;margin-top:18px;padding-left:20px;border-left:3px solid var(--accent);text-wrap:balance}
+.p-score{margin-top:22px;font:500 14px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.p-score b{font:400 44px/1 "Instrument Serif",serif;letter-spacing:-.02em;margin:0 6px 0 10px;vertical-align:-5px}
+.p-table{display:flex;flex-direction:column;justify-content:space-between}
+.p-row{display:flex;align-items:baseline;gap:10px;font:400 23px/1 Inter,sans-serif;letter-spacing:-.01em;padding:7.5px 0}
+.p-row i{flex:1;border-bottom:2px dotted rgba(23,19,14,.34);transform:translateY(-5px)}
+.p-row b{font-weight:650;font-variant-numeric:tabular-nums}
+.p-band{display:grid;grid-template-columns:1fr auto;gap:48px;padding:22px 0 18px;align-items:start}
+.p-heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,var(--c));grid-auto-columns:var(--c);gap:var(--g)}
+.p-heat s{display:block;border-radius:2px;background:var(--ink);text-decoration:none}
+.p-heat s.e{background:none;box-shadow:inset 0 0 0 1.5px rgba(23,19,14,.14)}
+.p-heat s.x{visibility:hidden}
+.p-heat s.top{background:var(--accent);opacity:1!important}
+.p-hours{display:flex;align-items:flex-end;gap:5px;height:var(--hh,112px)}
+.p-hours s{display:block;width:10px;background:var(--ink);border-radius:2px 2px 0 0;text-decoration:none}
+.p-hours s.top{background:var(--accent)}
+.p-axis{display:flex;justify-content:space-between;margin-top:8px;font:500 12px/1 "JetBrains Mono",monospace;letter-spacing:.08em;color:rgba(23,19,14,.55)}
+.p-cap{margin-top:12px;font:500 13.5px/1 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase}
+.p-foot{display:flex;justify-content:space-between;padding-top:14px;font:500 13.5px/1 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(23,19,14,.6)}
+
+/* ───────────── RECEIPT: a till roll ───────────── */
+.receipt{position:absolute;inset:0;background:#1B1815;display:flex;justify-content:center;align-items:center;--ink:#1E1B17;--red:#C8371B}
+.receipt .glow{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 40%,rgba(255,214,170,.13),transparent 72%)}
+.receipt .grain.bg{opacity:.35;mix-blend-mode:soft-light}
+.r-wrap{position:relative;width:640px;filter:drop-shadow(0 26px 34px rgba(0,0,0,.55));transform:rotate(-1.1deg)}
+.r-paper{position:relative;background:#F6F1E6;color:var(--ink);padding:42px 46px 50px;font:500 20.5px/1.5 "JetBrains Mono",monospace;letter-spacing:.01em;display:flex;flex-direction:column;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/26px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/26px 100%}
+.r-paper .grain{opacity:.55;mix-blend-mode:multiply}
+.r-paper>*:not(.grain){position:relative}
+.r-head{text-align:center}
+.r-brand{font:800 40px/1 "JetBrains Mono",monospace;letter-spacing:.06em}
+.r-sub{margin-top:10px;font-size:17px;letter-spacing:.2em;text-transform:uppercase}
+.r-sep{border-top:2px dashed rgba(30,27,23,.45);margin:15px 0}
+.r-row{display:flex;justify-content:space-between;gap:12px;white-space:nowrap;text-transform:uppercase}
+.r-row .q{display:inline-block;width:86px}
+.r-row.dim{color:rgba(30,27,23,.62)}
+.r-total{display:flex;justify-content:space-between;align-items:baseline;font:800 22px/1 "JetBrains Mono",monospace;letter-spacing:.04em;padding-top:4px}
+.r-total b{font:800 46px/1 "JetBrains Mono",monospace;letter-spacing:-.03em}
+.r-note{margin-top:8px;font-size:15.5px;color:rgba(30,27,23,.62);text-transform:uppercase;letter-spacing:.06em}
+.r-stamp{align-self:center;margin:20px 0 4px;padding:9px 20px 8px;border:3.5px solid var(--red);color:var(--red);border-radius:8px;font:800 31px/1 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;transform:rotate(-4deg);opacity:.9;white-space:nowrap}
+.r-line{text-align:center;margin-top:14px;font:italic 400 28px/1.2 "Instrument Serif",serif;text-wrap:balance;padding:0 6px}
+.r-code{margin-top:30px;display:flex;align-items:stretch;justify-content:center;height:62px;gap:0}
+.r-code s{display:block;background:var(--ink);text-decoration:none}
+.r-fine{text-align:center;margin-top:10px;font-size:14.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(30,27,23,.7)}
+</style>
+</head>
+<body>
+<div id="stage"><div id="card"></div></div>
+<div id="bar"><button id="save" type="button">Save image</button><span id="hint">2160 × 2700 px, ready to post</span></div>
+<script id="data" type="application/json">"__DATA__"</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const C = D.card, H = D.habits, P = D.power, S = D.score;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nf = new Intl.NumberFormat('en-US');
+  const int = (n) => nf.format(Math.round(n));
+  const trim = (x) => (x >= 100 ? String(Math.round(x)) : String(Math.round(x * 10) / 10));
+  const compact = (n) => (n >= 1e9 ? trim(n / 1e9) + 'B' : n >= 1e6 ? trim(n / 1e6) + 'M' : n >= 1e4 ? trim(n / 1e3) + 'K' : int(n));
+  const big = (n) => (n >= 1e9 ? [trim(n / 1e9), 'billion'] : n >= 1e6 ? [trim(n / 1e6), 'million'] : n >= 1e3 ? [trim(n / 1e3), 'thousand'] : [String(n), '']);
+  const money = (n) => '$' + int(n);
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const md = (s) => { const d = pd(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+  const year = pd(H.to).getFullYear();
+  const period = `${md(H.from)} to ${md(H.to)}`;
+  const hasPower = P.tokens > 0;
+  const powerSpan = `${P.loggedDays || P.days} days of logs`;
+  const hour = (h) => `${String(h).padStart(2, '0')}:00`;
+  const name = esc(C.name), title = esc(C.title), line = esc(C.line);
+  const who = C.handle ? `${name} · ${esc(C.handle)}` : name;
+  const topModel = P.models[0] ? P.models[0].label : 'Claude';
+  const hours = Math.round(P.agentHours);
+  const G = D.git && D.git.commits > 0 ? D.git : null;
+  const maxA = Math.max(0, ...D.daily.map((d) => d.a || 0));
+  const maxP = Math.max(1, ...D.daily.map((d) => d.prompts));
+  const level = (d) => (maxA > 0 ? (d.a || 0) / maxA : d.prompts / maxP); // 0..1, how busy the day was
+  const isOn = (d) => d.prompts > 0 || d.tokens > 0 || d.commits > 0;
+  const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`);
+
+  // ── ORBIT ──
+  const THEMES = {
+    neon: { stops: [[255, 198, 84], [255, 122, 69], [240, 70, 138], [139, 92, 246]], glow: 0.55, cap: 'round', w: 0.6, line: [246, 241, 231] },
+    ember: { stops: [[255, 214, 102], [255, 146, 61], [255, 88, 54], [206, 38, 58]], glow: 0.38, cap: 'round', w: 0.6, line: [251, 239, 226] },
+    ink: { color: [242, 238, 230], fade: [0.36, 1], peak: '#FF5A2B', cap: 'round', w: 0.56, line: [242, 238, 230] },
+    luxe: { color: [216, 181, 106], fade: [0.5, 1], peak: '#FBEFC9', cap: 'butt', w: 0.3, line: [216, 181, 106], dial: true },
+    paper: { color: [23, 19, 14], fade: [0.26, 1], peak: '#D4421C', cap: 'butt', w: 0.62, line: [23, 19, 14] },
+    signal: { color: [255, 242, 226], fade: [0.5, 1], peak: '#1C0D08', cap: 'round', w: 0.58, line: [255, 242, 226] },
+    cobalt: { color: [255, 255, 255], fade: [0.5, 1], peak: '#D9FF3F', cap: 'butt', w: 0.62, line: [255, 255, 255] },
+    lime: { color: [16, 19, 10], fade: [0.34, 1], peak: '#FF3D2E', cap: 'butt', w: 0.62, line: [16, 19, 10] },
+    blueprint: { color: [228, 237, 255], fade: [0.5, 1], peak: '#FFD84A', cap: 'butt', w: 0.34, line: [228, 237, 255], dial: true },
+    aurora: { color: [22, 22, 26], fade: [0.3, 1], peak: '#5B4BFF', cap: 'round', w: 0.56, line: [22, 22, 26] },
+  };
+  const theme = THEMES[C.theme] ? C.theme : 'ink';
+  function ring() {
+    const T = THEMES[theme];
+    const days = D.daily, N = days.length, cx = 358, cy = 358, R0 = 202, L = 116, gap = 24;
+    const step = (360 - gap) / N;
+    const sw = Math.max(T.w < 0.4 ? 1.1 : 1.7, Math.min(T.w < 0.4 ? 6 : 11, 2 * Math.PI * R0 * (step / 360) * T.w));
+    const rgba = (c, a) => `rgba(${c.join(',')},${a.toFixed(2)})`;
+    const col = (t) => { const st = T.stops, x = t * (st.length - 1), i = Math.min(st.length - 2, Math.floor(x)), f = x - i; return `rgb(${st[i].map((v, k) => Math.round(v + (st[i + 1][k] - v) * f)).join(',')})`; };
+    const f1 = (n) => n.toFixed(1);
+    const peakDate = H.busiestDay ? H.busiestDay.date : '';
+    let bars = '', dots = '', ticks = '', dial = '';
+    days.forEach((d, i) => {
+      const a = ((-90 + gap / 2 + (i + 0.5) * step) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+      if (isOn(d)) {
+        const v = Math.sqrt(Math.min(1, level(d))), len = 7 + (L - 7) * v;
+        const stroke = T.stops ? col(N > 1 ? i / (N - 1) : 0) : d.date === peakDate ? T.peak : rgba(T.color, T.fade[0] + (T.fade[1] - T.fade[0]) * v);
+        bars += `<line x1="${f1(cx + c * R0)}" y1="${f1(cy + s * R0)}" x2="${f1(cx + c * (R0 + len))}" y2="${f1(cy + s * (R0 + len))}" stroke="${stroke}"/>`;
+      } else dots += `<circle cx="${f1(cx + c * (R0 + 2))}" cy="${f1(cy + s * (R0 + 2))}" r="1.8"/>`;
+      const dt = pd(d.date);
+      if (dt.getDate() === 1 && i > 3 && i < N - 4) {
+        const r = R0 + L + (T.dial ? 40 : 26);
+        ticks += `<text x="${f1(cx + c * r)}" y="${f1(cy + s * r + 5)}">${MON[dt.getMonth()].toUpperCase()}</text>`;
+      }
+    });
+    if (T.dial) for (let deg = 0; deg < 360; deg += 3) {
+      const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), r1 = R0 + L + 12, r2 = r1 + (deg % 30 === 0 ? 10 : 4);
+      dial += `<line x1="${f1(cx + c * r1)}" y1="${f1(cy + s * r1)}" x2="${f1(cx + c * r2)}" y2="${f1(cy + s * r2)}"/>`;
+    }
+    const a0 = ((-90 + gap / 2 - 5) * Math.PI) / 180;
+    return `<svg viewBox="0 0 716 716" aria-hidden="true">
+      <defs><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter></defs>
+      <circle cx="${cx}" cy="${cy}" r="${R0 - 12}" fill="none" stroke="${rgba(T.line, T.dial ? 0.4 : 0.12)}" stroke-width="1"/>
+      ${T.dial ? `<circle cx="${cx}" cy="${cy}" r="${R0 - 18}" fill="none" stroke="${rgba(T.line, 0.2)}" stroke-width="1"/><g stroke="${rgba(T.line, 0.45)}" stroke-width="1">${dial}</g>` : ''}
+      ${T.glow ? `<g stroke-width="${f1(sw)}" stroke-linecap="round" filter="url(#blur)" opacity="${T.glow}">${bars}</g>` : ''}
+      <g stroke-width="${f1(sw)}" stroke-linecap="${T.cap}">${bars}</g>
+      <g fill="${rgba(T.line, 0.32)}">${dots}</g>
+      <g fill="${rgba(T.line, 0.62)}" font-family="JetBrains Mono, monospace" font-size="14.5" font-weight="500" letter-spacing="1.8" text-anchor="middle">${ticks}</g>
+      <circle cx="${f1(cx + Math.cos(a0) * (R0 - 12))}" cy="${f1(cy + Math.sin(a0) * (R0 - 12))}" r="4" fill="${T.stops ? col(0) : T.peak}"/>
+    </svg>`;
+  }
+  function orbit() {
+    const hero = hasPower ? compact(P.tokens) : int(H.prompts);
+    const unit = hasPower ? 'tokens' : 'prompts';
+    const sub = hasPower ? `Claude Code · ${powerSpan}` : `to Claude Code · ${H.days} days`;
+    const span = P.loggedDays ? ` · ${P.loggedDays} days` : '';
+    const cells = hasPower
+      ? [[money(P.costUSD), `at retail${span}`], G ? [int(G.commits), 'commits with Claude'] : [int(H.prompts), 'prompts typed'], [`${int(hours)}h`, `agent work${span}`], [int(P.peakParallel), 'agents at once']]
+      : [[int(H.prompts), 'prompts typed'], [int(H.activeDays), 'active days'], [`${H.longestStreak}d`, 'longest streak'], [hour(H.peakHour), 'peak hour']];
+    return `<div class="orbit t-${theme}"><div class="glow"></div><div class="grain"></div>
+      <header class="o-top"><span><b>Claude Wrapped</b> ${year}</span><span>Score <em>${S.overall}</em>/100</span></header>
+      <div class="o-ring">${ring()}<div class="o-center"><div class="o-kicker">${name}</div><div class="o-num">${hero}</div><div class="o-unit">${unit}</div><div class="o-sub">${esc(sub)}</div></div></div>
+      <div class="o-title">${title}</div>
+      <p class="o-line">${line}</p>
+      <div class="o-stats">${cells.map(([b, s]) => `<div class="o-stat"><b>${b}</b><span>${s}</span></div>`).join('')}</div>
+      <footer class="o-foot">${C.handle ? `<span><b>${esc(C.handle)}</b></span>` : ''}<span>${period}, ${year}</span><span>unofficial · get yours: <span class="cmd">${esc(C.command)}</span></span></footer>
+    </div>`;
+  }
+
+  // ── PRINT ──
+  function heat() {
+    const days = D.daily, first = pd(days[0].date), lead = (first.getDay() + 6) % 7;
+    const weeks = Math.ceil((lead + days.length) / 7);
+    const width = 560;
+    let g = weeks > 30 ? 2 : 4;
+    const c = Math.max(4, Math.min(20, Math.floor((width - (weeks - 1) * g) / weeks)));
+    const vals = days.map(level).filter((v) => v > 0).sort((a, b) => a - b);
+    const q = (p) => vals[Math.min(vals.length - 1, Math.floor(p * vals.length))] || 0;
+    const q1 = q(0.25), q2 = q(0.5), q3 = q(0.8), top = H.busiestDay ? H.busiestDay.date : '';
+    let h = '';
+    for (let i = 0; i < lead; i++) h += '<s class="x"></s>';
+    for (const d of days) {
+      if (!isOn(d)) h += '<s class="e"></s>';
+      else if (d.date === top) h += '<s class="top"></s>';
+      else { const v = level(d); h += `<s style="opacity:${v > q3 ? 1 : v > q2 ? 0.66 : v > q1 ? 0.4 : 0.2}"></s>`; }
+    }
+    return { html: `<div class="p-heat" style="--c:${c}px;--g:${g}px">${h}</div>`, height: 7 * c + 6 * g };
+  }
+  function hoursChart(hh) {
+    const max = Math.max(1, ...H.hours);
+    return `<div class="p-hours" style="--hh:${hh}px">${H.hours.map((v, i) => `<s class="${i === H.peakHour ? 'top' : ''}" style="height:${Math.max(3, Math.round((v / max) * hh))}px"></s>`).join('')}</div>
+      <div class="p-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>`;
+  }
+  function print() {
+    const [num, word] = hasPower ? big(P.tokens) : big(H.prompts);
+    const noun = hasPower ? 'tokens' : 'prompts';
+    const hm = heat(), hh = Math.max(96, hm.height - 20);
+    const deck = hasPower
+      ? `went through Claude Code in ${powerSpan}. At retail prices that is <b>${money(P.costUSD)}</b>, across ${int(P.sessions)} sessions and ${int(P.toolCalls)} tool calls.`
+      : `typed into Claude Code between ${period}.`;
+    const rows = [
+      ['Prompts typed', int(H.prompts)],
+      ['Active days', `${H.activeDays} of ${H.days}`],
+      ['Longest streak', `${H.longestStreak} days`],
+      hasPower && ['Hours of agent work', int(hours)],
+      hasPower && ['Agents at once, peak', int(P.peakParallel)],
+      hasPower && ['Subagents sent out', int(P.subagents)],
+      hasPower && ['Lines written', compact(P.linesAdded)],
+      G ? ['Commits with Claude', int(G.commits)] : hasPower && ['Commits', int(P.commits)],
+    ].filter(Boolean);
+    return `<div class="print"><div class="grain"></div>
+      <div class="p-rule thick"></div>
+      <div class="p-mast"><div class="side">Vol. ${year}<br>Unofficial</div><div class="p-name">Claude Wrapped</div><div class="side">${name}&rsquo;s<br>edition</div></div>
+      <div class="p-rule"></div>
+      <div class="p-date"><span>${period}, ${year}</span><span>${H.days} days on record</span><span>${topModel} at the desk</span></div>
+      <div class="p-rule"></div>
+      <div class="p-hero"><div class="p-big">${num}</div><div class="p-unit"><em>${word || noun}</em>${word ? noun : ''}</div></div>
+      <p class="p-deck">${deck}</p>
+      <div class="p-rule"></div>
+      <div class="p-mid">
+        <div><div class="p-label">The profile</div><div class="p-title">${title}</div><div class="p-line"${C.line.length > 72 ? ' style="font-size:28px"' : ''}>${line}</div><div class="p-score">Score<b>${S.overall}</b>/ 100</div></div>
+        <div class="p-table">${rows.map(([k, v]) => `<div class="p-row"><span>${k}</span><i></i><b>${v}</b></div>`).join('')}</div>
+      </div>
+      <div class="p-rule"></div>
+      <div class="p-band">
+        <div><div class="p-label">Day by day</div>${hm.html}<div class="p-cap">Busiest: ${H.busiestDay ? `${md(H.busiestDay.date)}, ${int(H.busiestDay.prompts)} prompts` : 'n/a'}</div></div>
+        <div><div class="p-label">Hour by hour</div>${hoursChart(hh)}<div class="p-cap">Peak ${hour(H.peakHour)} · ${Math.round(H.weekdayShare * 100)}% weekdays</div></div>
+      </div>
+      <div class="p-rule"></div>
+      <div class="p-foot"><span>get yours: <span style="text-transform:none;letter-spacing:.02em;color:var(--ink);font-weight:600">${esc(C.command)}</span></span><span>${C.handle ? esc(C.handle) : name}</span></div>
+    </div>`;
+  }
+
+  // ── RECEIPT ──
+  function barcode() {
+    let seed = (H.prompts * 2654435761 + Math.round(P.costUSD * 100) + H.activeDays * 97) >>> 0;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    let out = '';
+    for (let i = 0; i < 46; i++) { const w = 2 + Math.floor(rnd() * 4) * 2; out += `<s style="width:${w}px;margin-right:${3 + Math.floor(rnd() * 3) * 2}px"></s>`; }
+    return out;
+  }
+  function receipt() {
+    const row = (l, r, cls = '') => `<div class="r-row ${cls}"><span>${l}</span><span>${r}</span></div>`;
+    const item = (q, l) => `<div class="r-row"><span><span class="q">${q}</span>${l}</span></div>`;
+    const items = [
+      item(int(H.prompts), 'prompts typed'),
+      hasPower && item(compact(P.toolCalls), 'tool calls'),
+      hasPower && item(int(P.subagents), 'subagents hired'),
+      hasPower && item(compact(P.linesAdded), 'lines written'),
+      G ? item(int(G.commits), 'commits with claude') : hasPower && item(int(P.commits), 'commits'),
+      hasPower && item(`${int(hours)}h`, 'of agent work'),
+    ].filter(Boolean).join('');
+    const models = P.models.slice(0, 3).map((m) => row(`${esc(m.label)} · ${compact(m.tokens)} tok`, '$' + nf.format(Math.round(m.cost)))).join('');
+    const extras = [
+      H.pleases > 0 && row(`said &quot;${esc(H.pleaseWord)}&quot;`, `${int(H.pleases)} ×`),
+      hasPower && row('agents at once, peak', int(P.peakParallel)),
+      hasPower && P.longestRunMinutes >= 10 && row('longest run on one prompt', dur(P.longestRunMinutes)),
+      row('longest streak', `${H.longestStreak} days`),
+      row('rush hour', hour(H.peakHour)),
+      H.swears > 0 && row('swear jar', `${int(H.swears)} ×`),
+    ].filter(Boolean).join('');
+    const total = hasPower
+      ? `<div class="r-total"><span>TOTAL AT RETAIL</span><b>${'$' + nf.format(Math.round(P.costUSD))}</b></div><div class="r-note">API list price, ${powerSpan}</div>`
+      : `<div class="r-total"><span>TOTAL</span><b>${int(H.prompts)}</b></div><div class="r-note">prompts on record</div>`;
+    return `<div class="receipt"><div class="glow"></div><div class="grain bg"></div>
+      <div class="r-wrap"><div class="r-paper"><div class="grain"></div>
+        <div class="r-head"><div class="r-brand">CLAUDE WRAPPED</div><div class="r-sub">Year-end receipt · ${year}</div></div>
+        <div class="r-sep"></div>
+        ${row('customer', who)}${row('period', period)}${row('cashier', esc(topModel))}
+        <div class="r-sep"></div>
+        ${items}
+        ${models ? `<div class="r-sep"></div>${models}` : ''}
+        <div class="r-sep"></div>
+        ${total}
+        <div class="r-sep"></div>
+        ${extras}
+        <div class="r-stamp">${title}</div>
+        <div class="r-line">${line}</div>
+        <div class="r-code">${barcode()}</div>
+        <div class="r-fine"><span style="text-transform:none;letter-spacing:.04em;font-weight:700">${esc(C.command)}</span> · unofficial · no refunds</div>
+      </div></div>
+    </div>`;
+  }
+
+  const build = { orbit, print, receipt }[C.style] || orbit;
+  const card = document.getElementById('card');
+  card.innerHTML = build();
+  document.title = `Claude Wrapped ${year} · ${C.name}`;
+  const fit = (el, max) => { let fs = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > max && fs > 24) { fs -= 2; el.style.fontSize = fs + 'px'; } };
+  const fitAll = () => {
+    card.querySelectorAll('.o-num').forEach((el) => fit(el, 388));
+    card.querySelectorAll('.o-title').forEach((el) => fit(el, 952));
+    card.querySelectorAll('.o-stat b').forEach((el) => fit(el, 206));
+  };
+  fitAll(); document.fonts.ready.then(fitAll);
+
+  // screenshot mode (#shot) shows the bare card; on screen the card is scaled to fit and can be saved
+  if (location.hash === '#shot') document.body.classList.add('shot');
+  else {
+    const fit = () => document.documentElement.style.setProperty('--z', Math.min(1, (innerHeight - 120) / 1350, (innerWidth - 32) / 1080).toFixed(3));
+    fit(); addEventListener('resize', fit);
+  }
+  document.getElementById('save').addEventListener('click', async () => {
+    const hint = document.getElementById('hint');
+    try {
+      await document.fonts.ready;
+      const css = document.getElementById('fonts').textContent + document.getElementById('css').textContent;
+      const xml = new XMLSerializer().serializeToString(card);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="2700" viewBox="0 0 1080 1350"><foreignObject width="1080" height="1350"><div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased"><style>${css.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>${xml}</div></foreignObject></svg>`;
+      const img = new Image();
+      await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      const cv = document.createElement('canvas'); cv.width = 2160; cv.height = 2700;
+      cv.getContext('2d').drawImage(img, 0, 0, 2160, 2700);
+      const a = document.createElement('a'); a.download = `claude-wrapped-${C.style}.png`; a.href = cv.toDataURL('image/png'); a.click();
+      hint.textContent = 'Saved to your downloads';
+    } catch (e) { hint.textContent = 'This browser could not export the image. Take a screenshot of the card instead.'; }
+  });
+})();
+</script>
+</body>
+</html>
