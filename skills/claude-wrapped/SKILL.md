@@ -5,7 +5,7 @@ description: Use when someone asks for their Claude Wrapped, a wrapped, year in 
 
 # Claude Wrapped
 
-A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and makes a page that plays the year back (a short animation with music) and ends on a share card. The numbers come from the script. You write the card's sentence. Nothing is sent anywhere by the script; on the page that opens, the person can choose to upload the card image to martuno.xyz/claude-year to get a share link, and is asked before it happens.
+A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and makes a page that plays the year back (a short animation with music) and ends on a share card. The numbers come from the script. You write the card's sentence. Nothing is sent anywhere by the script. On the page that opens, sharing on X, LinkedIn, Facebook, WhatsApp or Slack uploads the card image to martuno.xyz/claude-year to make a link, and the page says so next to those buttons; Instagram and "Save image" upload nothing.
 
 `W` below is `<this skill's base directory>/scripts/wrapped.mjs` (Node 18 or later, nothing to install).
 
@@ -21,7 +21,7 @@ A script in this skill reads what is already on this computer (the Claude Code l
    The file is how the text reaches the card intact: a `$` or a quote typed on a command line gets eaten by the shell. Without `line`, the card shows `archetype.line`, a sentence the script builds from the numbers.
 
 3. **Render.** `node W render --stats <stats_file> --card <card.json> --open`
-   Writes `claude-wrapped.png` (the card, 2160 × 2700) and `claude-wrapped.html` (the page) into `~/Downloads` (`--out <dir>` to change), replacing any earlier ones. `--open` opens the page in the browser: the person presses Play, watches their year in a few screens, and lands on the card. Beside it they can put the score first instead of the tokens, pick a shape (post 4:5, story 9:16, wide 16:9) and share. From the command line the same choices are `--layout tokens|score` and `--format post|story|wide` (the files are then named `claude-wrapped-story` or `claude-wrapped-wide`).
+   Writes `claude-wrapped.png` (the card, 2160 × 2700) and `claude-wrapped.html` (the page) into `~/Downloads` (`--out <dir>` to change), replacing any earlier ones. `--open` opens the page in the browser: the person presses Play, watches their year in a few screens, and lands on the card. Beside it they can put the score first instead of the tokens and click a network. From the command line, `--layout tokens|score` sets which figure leads and `--format post|story|wide` the shape of the PNG (the files are then named `claude-wrapped-story` or `claude-wrapped-wide`).
 
 4. **Hand over.** Your reply has four parts, in this order:
    - the path of the PNG;

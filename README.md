@@ -1,8 +1,8 @@
 # Claude Wrapped
 
 Your year with Claude Code, played back and put on a share card: tokens, commits made with Claude, agent hours,
-retail cost, a score, a profile and one sentence. Unofficial. Everything is computed on your computer; nothing is
-uploaded unless you ask for a share link.
+retail cost, a score, a profile and one sentence. Unofficial. Everything is computed on your computer; the only thing that can leave it
+is the card image, when you share it with a link.
 
 <p>
   <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card.jpg" width="25%" alt="A Claude Wrapped card, post shape">
@@ -21,25 +21,23 @@ npx claude-year
 That is the whole thing. A few seconds later a page opens. Press Play and it plays your year in a few short
 screens, with a little music made in the page itself: your tokens, your biggest months, the commits you made with
 Claude, the hours your agents worked, your rush hour, your profile and your score. The last screen is your card.
-Beside it you choose which figure leads (your tokens or your score) and a shape (post 4:5, story 9:16, wide 16:9),
-then share on X, LinkedIn, Facebook, WhatsApp or Slack. Instagram gets a story saved to your downloads. The page
-is a file on your computer.
+Beside it you choose which figure leads (your tokens or your score) and click a network. X, LinkedIn, Facebook,
+WhatsApp and Slack get a link that shows the card by itself; Instagram gets a story image saved to your
+downloads. The page is a file on your computer.
 
-No network takes an image from a share button, so the first time you share, the page asks how you want to do it:
-
-- **With a link.** The card image is uploaded to [martuno.xyz/claude-year](https://martuno.xyz/claude-year) and
-  your post shows it by itself. What is sent: two images of the card, its title, its sentence and the name on it.
-  It stays 120 days, it is not listed anywhere, and you get a link that removes it.
-- **Without.** Nothing is uploaded: the image is copied and you paste it into your post.
-
-You can change your mind with the "Share with a link" box.
+No network takes an image from a share button, which is why most of them get a link. To make it, the card image is
+uploaded to [martuno.xyz/claude-year](https://martuno.xyz/claude-year); the page says so next to the buttons. What
+is sent: two images of the card, its title, its sentence and the name on it. It stays 120 days, it is not listed
+anywhere, and you get a link that removes it. If the site cannot be reached, the image is copied instead and you
+paste it. "Save image" under the card uploads nothing, and `CLAUDE_YEAR_SITE= npx claude-year` turns links off
+altogether.
 
 The 4:5 card (2160 × 2700 PNG) is also written to `~/Downloads` and, on macOS, already copied to the clipboard
 (`--no-open` skips the page and the clipboard). Needs Node 18 or later, and Chrome, Edge or Brave to draw the
 image. Built and tested on macOS; Linux and Windows are untested.
 
-From the command line: `--layout score` to lead with the score, `--format story` or `--format wide` for the
-other shapes, `--handle @you` to sign it.
+From the command line: `--layout score` to lead with the score, `--format story` or `--format wide` for another
+shape of the image written to `~/Downloads`, `--handle @you` to sign it.
 
 ## With Claude Code, as a skill
 
@@ -74,7 +72,7 @@ The card shows them like any other figure; the command line prints what was meas
 
 - `skills/claude-wrapped/SKILL.md`: what Claude follows
 - `skills/claude-wrapped/scripts/wrapped.mjs`: stats and rendering, no dependency
-- `skills/claude-wrapped/assets/card.html`: the page: the animation, the card in its three shapes, the share panel
+- `skills/claude-wrapped/assets/card.html`: the page: the animation, the card in its three shapes, the share buttons
 - `skills/claude-wrapped/assets/fonts/`: Inter, JetBrains Mono (SIL OFL 1.1)
 - `site/`: the home page and the share links at martuno.xyz/claude-year (a Cloudflare Worker). Not part of the npm package
 

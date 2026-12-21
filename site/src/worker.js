@@ -138,7 +138,7 @@ ${COPY}
 <div class="how">
 <div><b>Computed on your computer</b><p>It reads your Claude Code logs and the git history of your repositories. Nothing is sent anywhere while it runs.</p></div>
 <div><b>The year, honestly</b><p>Claude Code only keeps a month of logs. The rest of the year is estimated from your commits, and the command tells you what was measured.</p></div>
-<div><b>A link, if you want one</b><p>Ask for a share link and the card image is stored here for ${DAYS} days, with a link to remove it. Otherwise nothing is uploaded.</p></div>
+<div><b>Shared with a link</b><p>Share on a network and the card image is stored here for ${DAYS} days, with a link to remove it. Save the image instead and nothing is uploaded.</p></div>
 </div></main>`,
   });
 }
