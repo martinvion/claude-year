@@ -102,45 +102,34 @@ h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.05em;font-w
 .hero,.one{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,410px);gap:60px;align-items:center}
 .one{grid-template-columns:minmax(0,430px) minmax(0,1fr)}
 .shot{width:100%;height:auto;display:block;border-radius:26px;box-shadow:0 0 0 8px #fff,0 34px 70px rgba(24,74,120,.36)}
-figure figcaption{margin-top:18px;font-size:13px;color:rgba(11,11,13,.6);text-align:center}
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:64px}
-.how div{background:#fff;border-radius:28px;padding:24px 24px 26px;box-shadow:0 14px 34px rgba(24,74,120,.14)}
-.how b{display:block;font-weight:800;font-size:18px;letter-spacing:-.02em;margin-bottom:6px}
-.how p{font-size:15px;line-height:1.45;color:rgba(11,11,13,.66)}
 footer{margin-top:28px;font-size:13px;color:rgba(11,11,13,.6);text-align:center}
 form button{font:800 16px/1 inherit;font-family:inherit;color:#fff;background:#0b0b0d;border:0;border-radius:999px;padding:16px 24px;margin-top:24px;cursor:pointer}
-@media (max-width:820px){.hero,.one{grid-template-columns:minmax(0,1fr);gap:34px}.how{grid-template-columns:minmax(0,1fr);margin-top:44px}figure{max-width:420px;margin:0 auto}}`;
+@media (max-width:820px){.hero,.one{grid-template-columns:minmax(0,1fr);gap:34px}figure{max-width:420px;margin:0 auto}}`;
 
 const COPY = `<div class="cmd"><code><i>$</i>${COMMAND}</code><button type="button" onclick="navigator.clipboard.writeText('${COMMAND}').then(()=>{this.textContent='Copied';setTimeout(()=>{this.textContent='Copy'},1600)})">Copy</button></div>`;
 const HEAD = `<header><a href="${BASE}">Claude Wrapped</a><a href="${REPO}">GitHub</a></header>`;
 const FOOT = `<footer>Unofficial. Not made or endorsed by Anthropic. <a href="${REPO}">Source on GitHub</a></footer>`;
 
-function shell({ title, description, image, url, body, index }) {
+function shell({ title, description, image, url, body, index, foot = true }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">${index ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website"><meta property="og:site_name" content="Claude Wrapped"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="900">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" href="${BASE}/icon.svg" type="image/svg+xml"><link rel="icon" href="${BASE}/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="${BASE}/apple-touch-icon.png">
-<style>${STYLE}</style></head><body>${HEAD}${body}${FOOT}</body></html>`;
+<style>${STYLE}</style></head><body>${HEAD}${body}${foot ? FOOT : ''}</body></html>`;
 }
 
 function home(origin) {
   return shell({
-    index: true, url: `${origin}${BASE}`, image: `${origin}${BASE}/og.jpg`,
+    index: true, foot: false, url: `${origin}${BASE}`, image: `${origin}${BASE}/og.jpg`,
     title: 'Claude Wrapped: your year with Claude Code',
     description: 'One command plays your year with Claude Code back and ends on a card to share: tokens, commits made with Claude, agent hours, a score. Computed on your computer. Unofficial.',
     body: `<main class="home"><div class="hero"><section>
 <h1>Your year with Claude Code, wrapped.</h1>
 <p class="lead">One command plays your year back: your tokens, the commits you made with Claude, the hours your agents worked, your score. It ends on a card you can share.</p>
 ${COPY}
-<p class="note">Needs Node 18 or later and Chrome, Edge or Brave.</p>
-</section><figure><img class="shot" src="${BASE}/card.jpg" width="1080" height="1350" alt="A sample Claude Wrapped card: the year in four objects, a large token count, the profile and a line of four figures"><figcaption>A sample card, made-up numbers.</figcaption></figure></div>
-<div class="how">
-<div><b>Computed on your computer</b><p>It reads your Claude Code logs and the git history of your repositories. Nothing is sent anywhere while it runs.</p></div>
-<div><b>The year, honestly</b><p>Claude Code only keeps a month of logs. The rest of the year is estimated from your commits, and the command tells you what was measured.</p></div>
-<div><b>Shared with a link</b><p>Share on a network and the card image is stored here for ${DAYS} days, with a link to remove it. Save the image instead and nothing is uploaded.</p></div>
-</div></main>`,
+</section><figure><img class="shot" src="${BASE}/card.jpg" width="1080" height="1350" alt="A sample Claude Wrapped card: the year in four objects, a large token count, the profile and a line of four figures"></figure></div></main>`,
   });
 }
 
