@@ -121,6 +121,7 @@ function shell({ title, description, image, url, body, index }) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="Claude Wrapped"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="900">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
+<link rel="icon" href="${BASE}/icon.svg" type="image/svg+xml"><link rel="icon" href="${BASE}/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="${BASE}/apple-touch-icon.png">
 <style>${STYLE}</style></head><body>${HEAD}${body}${FOOT}</body></html>`;
 }
 
