@@ -88,7 +88,7 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .frame{flex:none;border-radius:40px;overflow:hidden;box-shadow:0 0 0 10px #fff,0 44px 70px rgba(24,74,120,.36)}
 .frame>div{transform-origin:0 0}
 .end .btns{display:flex;gap:18px}
-/* the share card. Three shapes of one layout: the year, one big figure, five white tiles on a grid, the command. */
+/* the share card. Three shapes of one layout: the year, one big figure, the profile as a headline, a line of four figures, the command. */
 .card{position:relative;width:1080px;height:1350px;background:var(--sky);color:var(--ink);padding:54px 64px 52px;display:flex;flex-direction:column;text-align:center;overflow:hidden}
 .card .rays{top:30%;animation:none}
 .card>:not(.rays){position:relative;z-index:1;flex:none}
@@ -102,13 +102,16 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .c-unit{font:800 52px/1 Inter,sans-serif;letter-spacing:-.03em;margin-top:42px}
 .c-unit i{font-style:normal;color:var(--mut);font-weight:600}
 .c-line{display:none;font:500 40px/1.3 Inter,sans-serif;color:var(--mut);margin-top:40px;max-width:860px;text-wrap:balance}
-.c-side{margin-top:auto;display:flex;flex-direction:column;gap:28px}
-.c-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
-.c-tile{grid-column:span 2;min-width:0;height:164px;background:#fff;border-radius:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 14px 34px rgba(24,74,120,.14)}
-.c-tile.wide{grid-column:span 4}
-.c-tile b{display:block;font:900 72px/1 Inter,sans-serif;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.c-tile b em{font-style:normal;font-weight:700;font-size:.46em;color:var(--mut);letter-spacing:-.02em}
-.c-tile span{font:600 25px/1 Inter,sans-serif;color:var(--mut);letter-spacing:-.01em}
+.c-side{margin-top:auto;display:flex;flex-direction:column;gap:30px}
+.c-name{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.c-name span{font:700 24px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.c-name b{display:block;font:900 108px/1 Inter,sans-serif;letter-spacing:-.055em;white-space:nowrap}
+.c-four{display:grid;grid-template-columns:repeat(4,1fr);border-top:5px solid var(--ink)}
+.c-cell{min-width:0;height:158px;padding-top:36px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.c-cell+.c-cell{border-left:2px solid rgba(11,11,13,.2)}
+.c-cell b{display:block;font:900 62px/1 Inter,sans-serif;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.c-cell b em{font-style:normal;font-weight:700;font-size:.46em;color:var(--mut);letter-spacing:-.02em}
+.c-cell span{font:600 23px/1.15 Inter,sans-serif;color:var(--mut);text-align:center;text-wrap:balance;max-width:190px}
 .c-foot{display:flex;justify-content:center}
 .c-cmd{font:700 28px/1 "JetBrains Mono",ui-monospace,monospace;color:#fff;background:var(--ink);border-radius:999px;padding:20px 32px}
 .c-cmd i{font-style:normal;color:rgba(255,255,255,.55);margin-right:12px}
@@ -117,8 +120,9 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .card.story .c-big{font-size:330px;margin-top:86px}
 .card.story .c-unit{font-size:58px;margin-top:50px}
 .card.story .c-line{display:block}
-.card.story .c-grid{gap:22px}.card.story .c-tile{height:196px}.card.story .c-tile b{font-size:80px}.card.story .c-tile span{font-size:28px}
-.card.story .c-side{gap:40px}
+.card.story .c-name b{font-size:120px}.card.story .c-name span{font-size:26px}
+.card.story .c-cell{height:190px;padding-top:44px}.card.story .c-cell b{font-size:68px}.card.story .c-cell span{font-size:25px;max-width:200px}
+.card.story .c-side{gap:44px}
 .card.wide{width:1600px;height:900px;display:grid;grid-template-columns:minmax(0,1fr) 640px;grid-template-rows:auto minmax(0,1fr);column-gap:64px;padding:50px 64px 54px}
 .card.wide .c-top{grid-column:1/-1}
 .card.wide .c-hero{grid-column:1;grid-row:2;justify-content:center}
@@ -127,7 +131,10 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .card.wide .c-art .o1,.card.wide .c-art .o4{width:214px}.card.wide .c-art .o2{width:189px}.card.wide .c-art .o3{width:179px}
 .card.wide .c-big{font-size:250px;margin-top:44px}
 .card.wide .c-unit{font-size:46px}
-.card.wide .c-tile{grid-column:span 3;height:150px}.card.wide .c-tile.wide{grid-column:span 6}
+.card.wide .c-name b{font-size:84px}
+.card.wide .c-four{grid-template-columns:repeat(2,1fr)}
+.card.wide .c-cell{height:132px;padding-top:28px}.card.wide .c-cell span{max-width:none}
+.card.wide .c-cell:nth-child(odd){border-left:0}.card.wide .c-cell:nth-child(n+3){border-top:2px solid rgba(11,11,13,.2)}
 #shot,#ghost{position:absolute;left:0;top:0}
 #ghost{position:fixed;left:-20000px;visibility:hidden;pointer-events:none}
 /* the share panel, beside the last screen */
@@ -264,14 +271,14 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   if (hasPower) facts.push([int(H.prompts), 'prompts']);
   const peakH = H.hours.indexOf(Math.max(...H.hours)), peak12 = `${peakH % 12 || 12} ${peakH < 12 ? 'AM' : 'PM'}`;
   facts.push([String(H.longestStreak), 'days in a row'], [int(H.activeDays), 'active days'], [peak12, 'rush hour']);
-  const tile = (v, label, cls = '') => `<div class="c-tile${cls}"><b data-fit="44">${v}</b><span>${label}</span></div>`;
+  const cell = (v, label) => `<div class="c-cell"><b data-fit="36">${v}</b><span>${label}</span></div>`;
   const cardHTML = (format = st.format, lead = st.lead) => {
     const hero = lead === 'score' ? { big: String(S.overall), unit: `score <i>out of 100</i>` } : volume;
     const small = lead === 'score' ? [volume.big, volume.label] : [`${S.overall}<em> /100</em>`, 'score'];
     return `<div class="card ${format}"><div class="rays"></div>
     <div class="c-top"><span>Claude Wrapped</span><span>${who}</span></div>
     <div class="c-hero"><div class="c-art">${objects}</div><div class="c-big" data-fit="0">${hero.big}</div><div class="c-unit">${hero.unit}</div><div class="c-line">${line}</div></div>
-    <div class="c-side"><div class="c-grid">${tile(title, 'profile', ' wide')}${tile(small[0], small[1])}${facts.slice(0, 3).map(([v, l]) => tile(v, l)).join('')}</div>
+    <div class="c-side"><div class="c-name"><span>profile</span><b data-fit="0">${title}</b></div><div class="c-four">${cell(small[0], small[1])}${facts.slice(0, 3).map(([v, l]) => cell(v, l)).join('')}</div>
     <div class="c-foot"><span class="c-cmd"><i>$</i>${esc(C.command)}</span></div></div>
   </div>`;
   };

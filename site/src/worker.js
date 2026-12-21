@@ -134,7 +134,7 @@ function home(origin) {
 <p class="lead">One command plays your year back: your tokens, the commits you made with Claude, the hours your agents worked, your score. It ends on a card you can share.</p>
 ${COPY}
 <p class="note">Needs Node 18 or later and Chrome, Edge or Brave.</p>
-</section><figure><img class="shot" src="${BASE}/card.jpg" width="1080" height="1350" alt="A sample Claude Wrapped card: the year in four objects, a large token count and five figures in white tiles"><figcaption>A sample card, made-up numbers.</figcaption></figure></div>
+</section><figure><img class="shot" src="${BASE}/card.jpg" width="1080" height="1350" alt="A sample Claude Wrapped card: the year in four objects, a large token count, the profile and a line of four figures"><figcaption>A sample card, made-up numbers.</figcaption></figure></div>
 <div class="how">
 <div><b>Computed on your computer</b><p>It reads your Claude Code logs and the git history of your repositories. Nothing is sent anywhere while it runs.</p></div>
 <div><b>The year, honestly</b><p>Claude Code only keeps a month of logs. The rest of the year is estimated from your commits, and the command tells you what was measured.</p></div>

@@ -32,7 +32,7 @@ A script in this skill reads what is already on this computer (the Claude Code l
 
 ## What is on the card
 
-At the top, "Claude Wrapped" and the handle (the first name when there is none). The year drawn as four objects. One large figure: the tokens, or the score when the person asked for it first. Five white tiles: the profile, the score (or the tokens), and three figures, which are commits made with Claude, agent hours and retail cost when the logs have them, and otherwise prompts, the longest streak and active days. At the bottom, the command. The story shape also carries your sentence; on the other shapes it appears in the animation, on the profile screen.
+At the top, "Claude Wrapped" and the handle (the first name when there is none). The year drawn as four objects. One large figure: the tokens, or the score when the person asked for it first. The profile as a headline. Under it, a line of four figures: the score (or the tokens), then commits made with Claude, agent hours and retail cost when the logs have them, and otherwise prompts, the longest streak and active days. At the bottom, the command. The story shape also carries your sentence; on the other shapes it appears in the animation, on the profile screen.
 
 The card is made to be posted in public, so that is the whole list: project names, file paths and prompt text stay on this computer, and out of the caption too. Model names are fine. The `.html` holds the same figures and the daily counts the animation is drawn from, no names, paths or text.
 
