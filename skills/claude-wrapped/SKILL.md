@@ -5,7 +5,7 @@ description: Use when someone asks for their Claude Wrapped, a wrapped, year in 
 
 # Claude Wrapped
 
-A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and draws a share card. The numbers come from the script. You write the card's sentence. Nothing is sent anywhere.
+A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and makes a page that plays the year back (a short animation with music) and ends on a share card. The numbers come from the script. You write the card's sentence. Nothing is sent anywhere by the script; on the page that opens, the person can choose to upload the card image to martuno.xyz/claude-year to get a share link, and is asked before it happens.
 
 `W` below is `<this skill's base directory>/scripts/wrapped.mjs` (Node 18 or later, nothing to install).
 
@@ -20,24 +20,23 @@ A script in this skill reads what is already on this computer (the Claude Code l
 
    The file is how the text reaches the card intact: a `$` or a quote typed on a command line gets eaten by the shell. Without `line`, the card shows `archetype.line`, a sentence the script builds from the numbers.
 
-3. **Render.** `node W render --stats <stats_file> --card <card.json> --theme ink --open`
-   Writes `claude-wrapped-orbit-<theme>.png` (2160 × 2700) and the same card as `.html` into `~/Downloads` (`--out <dir>` to change), replacing any earlier file of that theme. `--open` opens the PNG.
-   Themes: `ink` (the default, black and white), `luxe`, `paper`, `signal`, `cobalt`, `lime`, `blueprint`, `aurora`, `ember`, `neon`. Use the one the person named; if they want to choose, `--theme all` renders the ten.
-   Two other layouts exist for people who ask, without themes: `--style print` (a front page) and `--style receipt` (a till roll).
+3. **Render.** `node W render --stats <stats_file> --card <card.json> --open`
+   Writes `claude-wrapped.png` (the card, 2160 × 2700) and `claude-wrapped.html` (the page) into `~/Downloads` (`--out <dir>` to change), replacing any earlier ones. `--open` opens the page in the browser: the person presses Play, watches their year in a few screens, and lands on the card. Beside it they can put the score first instead of the tokens, pick a shape (post 4:5, story 9:16, wide 16:9) and share. From the command line the same choices are `--layout tokens|score` and `--format post|story|wide` (the files are then named `claude-wrapped-story` or `claude-wrapped-wide`).
 
 4. **Hand over.** Your reply has four parts, in this order:
    - the path of the PNG;
    - what the card covers, in one line: the period on record, and how many days of logs the token and cost figures count;
+   - if `year_estimate` is not `none`: tell the person that the tokens, cost and agent hours on the card are estimates for the whole period, and give the measured figures next to them. The card itself shows them without a mark;
    - the tokens, the retail cost and one more number of your choice;
    - a caption ready to post: English, first person, under 240 characters, the profile name and two numbers that stand on their own (prompts, commits, agents at once, streak).
 
 ## What is on the card
 
-One bar per day around the ring; a longer bar is a busier day (prompts and commits). The highlighted bar is the busiest day, the dot marks where the period starts. Around it: numbers, the dates, the first name, the handle, the profile and your sentence.
+At the top, "Claude Wrapped" and the handle (the first name when there is none). The year drawn as four objects. One large figure: the tokens, or the score when the person asked for it first. Five white tiles: the profile, the score (or the tokens), and three figures, which are commits made with Claude, agent hours and retail cost when the logs have them, and otherwise prompts, the longest streak and active days. At the bottom, the command. The story shape also carries your sentence; on the other shapes it appears in the animation, on the profile screen.
 
-The card is made to be posted in public, so that is the whole list: project names, file paths and prompt text stay on this computer, and out of the caption too. Model names are fine. The `.html` holds the same card and the daily counts it is drawn from, no names, paths or text.
+The card is made to be posted in public, so that is the whole list: project names, file paths and prompt text stay on this computer, and out of the caption too. Model names are fine. The `.html` holds the same figures and the daily counts the animation is drawn from, no names, paths or text.
 
-The card says "unofficial" because it is; the script writes that credit.
+The card itself no longer prints "unofficial"; the page, the command line and the site do. Say it when you hand the card over.
 
 ## What the numbers mean
 
@@ -48,6 +47,7 @@ The card says "unofficial" because it is; the script writes that credit.
 | `prompts`, `peak_hour`, `weekday_share_pct`, `night_share_pct`, `median_prompt_words` | What the person typed, since `prompts_since` |
 | `pleases`, `thanks`, `swears` | Counted in what they typed, in several languages (French "stp" counts as a please) |
 | `tokens`, `retail_usd`, `sessions`, `tool_calls`, `subagents`, `lines_added` | The session logs. Claude Code deletes old ones (30 days by default, setting `cleanupPeriodDays`), so these count only the days that still have logs: the figure in `session_logs_cover`, printed on the card as "days of logs" |
+| `year_estimate` | The same figures stretched over the whole period: tokens per commit made with Claude are measured on the days that have logs, and commits made on days without logs are counted at that rate (prompts, for someone with no such commits). This is what the card shows, rounded to two digits. `--no-estimate` on `render` shows measured figures only |
 | `retail_usd` | What the API lists for those tokens. Not what a subscription costs |
 | `agent_hours`, `clock_hours` | Time agents spent working, added across agents; and the hours during which at least one was working |
 | `parallel_agents_peak` | The most agents working at the same moment |
@@ -66,7 +66,7 @@ Token and cost figures go back only as far as the session logs. Three things ext
 
 | Symptom | Fix |
 |---|---|
-| `png` is `null` in the output | No Chrome, Chromium, Edge or Brave was found. Open the `.html` and press "Save image", or set `CHROME_PATH` and render again |
+| `png` is `null` in the output | No Chrome, Chromium, Edge or Brave was found. Open the `.html`, go to its last screen and press "Save", or set `CHROME_PATH` and render again |
 | `the line is N characters` | Shorten it to 100 |
 | `No Claude Code activity found` | Nothing in that period. Try `--days 365`, or `--config-dir <path>` if the logs live elsewhere |
 | `commits_with_claude` is `none found` | Git attribution is off, or the repositories live where Claude Code was never opened. Try `--repos <folder>` |

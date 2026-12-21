@@ -1,7 +1,7 @@
 {
   "name": "claude-year",
-  "version": "0.1.0",
-  "description": "Your year with Claude Code as a share card. One command, computed on your computer, nothing uploaded. Unofficial.",
+  "version": "0.2.0",
+  "description": "Your year with Claude Code, played back and put on a share card. One command, computed on your computer. Unofficial.",
   "type": "module",
   "bin": {
     "claude-year": "skills/claude-wrapped/scripts/wrapped.mjs"

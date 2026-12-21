@@ -1,25 +1,25 @@
 #!/usr/bin/env node
-// Claude Wrapped: reads your local Claude Code logs, computes your stats and draws a share card.
-// Everything stays on this computer. No network call, no dependency. Node 18+.
+// Claude Wrapped: reads your local Claude Code logs, computes your stats, and makes a page that plays your year
+// (a short animation with music) and ends on a share card. Everything stays on this computer. No network call,
+// no dependency. Node 18+.
 //
 //   node wrapped.mjs stats  [--year 2026 | --days 30 | --since 2026-01-01] [--out stats.json]
 //                           [--repos DIR] [--no-git] [--config-dir DIR[,DIR2]]
-//   node wrapped.mjs render --stats stats.json [--style orbit|print|receipt|all] [--theme ink|...|all] [--name Martin]
+//   node wrapped.mjs render --stats stats.json [--layout tokens|score] [--format post|story|wide] [--name Martin]
 //                           [--card card.json] [--handle @you] [--line 'one sentence'] [--title 'The Conductor'] [--out DIR] [--open]
 //   node wrapped.mjs        (stats, then render, in one go)
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = path.resolve(HERE, '..');
-const STYLES = ['orbit', 'print', 'receipt'];
-const THEMES = ['ink', 'ember', 'luxe', 'paper', 'signal', 'cobalt', 'lime', 'blueprint', 'aurora', 'neon']; // looks of the orbit card
-const DEFAULT_THEME = 'ink';
+const FORMATS = { post: [1080, 1350], story: [1080, 1920], wide: [1600, 900] }; // shapes of the card, in CSS pixels (images are twice that)
 const COMMAND = 'npx claude-year'; // printed on every card: it is how the next person gets theirs. Must match "name" in package.json
+const SITE = process.env.CLAUDE_YEAR_SITE ?? 'https://martuno.xyz/claude-year'; // where a card goes when its owner asks for a share link ("" turns links off)
 const IDLE_MS = (Number(process.env.CW_IDLE_MIN) || 5) * 60 * 1000; // you came back within 5 minutes: same stretch of work
 const WORK_GAP_MS = (Number(process.env.CW_WORK_MIN) || 15) * 60 * 1000; // an agent can be silent this long (a build, a long answer) and still be working
 
@@ -488,6 +488,21 @@ function computeStats(args) {
   const top10 = [...recent].sort((a, b) => b.a - a.a).slice(0, Math.max(1, Math.round(recent.length / 10)));
   const burst = sum(top10.map((d) => d.a)) / (sum(recent.map((d) => d.a)) || 1);
 
+  // ── the whole period, estimated. Session logs only cover the last weeks; commits cover the year.
+  // One rule: on the days that have logs, how many tokens went with each commit made with Claude. Every commit
+  // made on a day without logs counts for that many. Someone with no such commits gets the same rule on prompts.
+  // Cost and agent hours are scaled by the same factor.
+  const estimate = (() => {
+    const logged = daily.filter((d) => d.tokens > 0), rest = daily.filter((d) => !(d.tokens > 0));
+    if (logged.length < 7 || !totalTokens) return null;
+    const by = (k) => { const n = sum(logged.map((d) => d[k])), out = sum(rest.map((d) => d[k])); return n >= 20 && out > 0 ? { unit: k === 'commits' ? 'commit' : 'prompt', per: totalTokens / n, measured: n, counted: out, days: rest.filter((d) => d[k] > 0).length } : null; };
+    const basis = by('commits') || by('prompts');
+    if (!basis) return null;
+    const factor = (totalTokens + basis.per * basis.counted) / totalTokens;
+    return { tokens: Math.round(totalTokens * factor), costUSD: Math.round(cost * factor), agentHours: Math.round((agentMs / 36e5) * factor), factor: Math.round(factor * 100) / 100,
+      measuredDays: logged.length, estimatedDays: basis.days, unit: basis.unit, tokensPerUnit: Math.round(basis.per), unitsMeasured: basis.measured, unitsEstimated: basis.counted };
+  })();
+
   // ── score: this card's own scale, built from rules. Not a ranking against other people.
   const clamp = (x, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
   const perDay = loggedDays ? totalTokens / loggedDays : 0;
@@ -560,6 +575,7 @@ function computeStats(args) {
     },
     git: git && Number.isFinite(gFirst) ? { commits: daily.reduce((n, d) => n + d.commits, 0), days: commitDays, from: dayKey(gFirst), repos: git.repos } : null,
     daily,
+    estimate, // null when there is nothing to estimate, or too few days of logs to estimate from
     score: { overall, volume, consistency, autonomy, range },
     archetype: { id: archId, name: archName, blurb: archBlurb, line: archLine },
     meta: { files, gigabytes: Math.round(bytes / 1e7) / 100, seconds: Math.round((Date.now() - t0) / 100) / 10 },
@@ -596,8 +612,6 @@ function fontCss() {
   };
   return [
     face('Inter', 'inter-var.woff2', '100 900'),
-    face('Instrument Serif', 'instrument-serif.woff2', '400'),
-    face('Instrument Serif', 'instrument-serif-italic.woff2', '400', 'italic'),
     face('JetBrains Mono', 'jetbrains-mono-var.woff2', '100 800'),
   ].join('\n');
 }
@@ -608,61 +622,70 @@ function defaultName() {
   return u[0].toUpperCase() + u.slice(1);
 }
 
+// One value per month for the "biggest months" screen: tokens where they were measured, and where they were not,
+// the month's commits (or prompts) at the rate of the estimate. Without any session log, prompts.
+function monthly(stats) {
+  const e = stats.estimate, hasTokens = stats.power.tokens > 0, key = e ? (e.unit === 'commit' ? 'commits' : 'prompts') : null;
+  const by = new Map();
+  for (const d of stats.daily) {
+    const v = hasTokens ? (d.tokens > 0 ? d.tokens : e ? (d[key] || 0) * e.tokensPerUnit : 0) : d.prompts;
+    by.set(d.date.slice(0, 7), (by.get(d.date.slice(0, 7)) || 0) + v);
+  }
+  return { months: [...by].map(([ym, v]) => ({ ym, v: Math.round(v) })), monthsUnit: hasTokens ? 'tokens' : 'prompts' };
+}
+
 function render(stats, args) {
   const outDir = path.resolve(String(args.out || path.join(os.homedir(), 'Downloads')));
   fs.mkdirSync(outDir, { recursive: true });
   const template = fs.readFileSync(path.join(SKILL_DIR, 'assets', 'card.html'), 'utf8');
-  const fonts = fontCss();
-  const want = String(args.style || 'orbit');
-  const styles = want === 'all' ? STYLES : [want];
-  for (const s of styles) if (!STYLES.includes(s)) throw new Error(`Unknown style "${s}". Pick one of: ${STYLES.join(', ')}, all.`);
   if (args.card) {
     const text = JSON.parse(fs.readFileSync(String(args.card), 'utf8'));
     for (const k of ['line', 'title', 'name', 'handle']) if (args[k] === undefined && text[k]) args[k] = String(text[k]);
   }
   if (args.line && String(args.line).length > 100) throw new Error(`the line is ${String(args.line).length} characters; the card holds 100. Shorten it.`);
   if (args.title && String(args.title).length > 24) throw new Error(`the title is ${String(args.title).length} characters; the card holds 24. Shorten it.`);
+  // which figure leads on the card (--layout tokens|score) and the shape of the image (--format post|story|wide)
+  const layout = String(args.layout || 'tokens');
+  if (!['tokens', 'score'].includes(layout)) throw new Error(`Unknown layout "${layout}". Pick tokens or score.`);
+  const format = String(args.format || 'post');
+  if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Pick one of: ${Object.keys(FORMATS).join(', ')}.`);
   const browser = args['no-png'] ? null : findBrowser();
-  const wantTheme = String(args.theme || DEFAULT_THEME);
-  const themes = wantTheme === 'all' ? THEMES : [wantTheme];
-  for (const t of themes) if (!THEMES.includes(t)) throw new Error(`Unknown theme "${t}". Pick one of: ${THEMES.join(', ')}, all.`);
-  const variants = styles.flatMap((style) => (style === 'orbit' ? themes.map((theme) => ({ style, theme })) : [{ style, theme: '' }]));
-  const results = [];
-  for (const { style, theme } of variants) {
-    const card = {
-      style, theme,
-      name: String(args.name || defaultName()),
-      handle: args.handle ? String(args.handle) : '',
-      title: String(args.title || stats.archetype.name),
-      line: String(args.line || stats.archetype.line || stats.archetype.blurb),
-      command: COMMAND,
-    };
-    const slim = { ...stats, meta: undefined, power: { ...stats.power, tools: undefined, tokenSplit: undefined },
-      daily: stats.daily.map((d) => ({ date: d.date, prompts: d.prompts, commits: d.commits || 0, tokens: d.tokens > 0 ? 1 : 0, a: d.a })) };
-    const data = JSON.stringify({ ...slim, card }).replace(/</g, '\\u003c');
-    const html = template.replace('/*__FONTS__*/', () => fonts).replace('"__DATA__"', () => data);
-    const base = path.join(outDir, `claude-wrapped-${style}${theme ? `-${theme}` : ''}`);
-    fs.writeFileSync(`${base}.html`, html);
-    const res = { style, theme: theme || undefined, html: `${base}.html`, png: null };
-    if (browser) {
-      const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-wrapped-'));
-      const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
-        `--user-data-dir=${profile}`, '--force-device-scale-factor=2', '--window-size=1080,1350', '--virtual-time-budget=3000',
-        `--screenshot=${base}.png`, `${pathToFileURL(`${base}.html`).href}#shot`], { stdio: 'ignore', timeout: 60000 });
-      try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* leave it */ }
-      if (r.status === 0 && fs.existsSync(`${base}.png`)) res.png = `${base}.png`;
-    }
-    results.push(res);
+  if (args['no-estimate']) stats = { ...stats, estimate: null };
+  const card = {
+    name: String(args.name || defaultName()),
+    handle: args.handle ? String(args.handle) : '',
+    title: String(args.title || stats.archetype.name),
+    line: String(args.line || stats.archetype.line || stats.archetype.blurb),
+    command: COMMAND, layout, format, site: SITE,
+    ...monthly(stats),
+  };
+  const slim = { ...stats, meta: undefined, power: { ...stats.power, tools: undefined, tokenSplit: undefined },
+    daily: stats.daily.map((d) => ({ date: d.date, prompts: d.prompts, commits: d.commits || 0, tokens: d.tokens > 0 ? 1 : 0, a: d.a })) };
+  const data = JSON.stringify({ ...slim, card }).replace(/</g, '\\u003c');
+  const html = template.replace('/*__FONTS__*/', () => fontCss()).replace('"__DATA__"', () => data);
+  const base = path.join(outDir, `claude-wrapped${format === 'post' ? '' : `-${format}`}`);
+  fs.writeFileSync(`${base}.html`, html);
+  const res = { html: `${base}.html`, png: null };
+  if (browser) {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-wrapped-'));
+    const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+      `--user-data-dir=${profile}`, '--force-device-scale-factor=2', `--window-size=${FORMATS[format].join(',')}`, '--virtual-time-budget=3000',
+      `--screenshot=${base}.png`, `${pathToFileURL(`${base}.html`).href}#shot`], { stdio: 'ignore', timeout: 60000 });
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* leave it */ }
+    if (r.status === 0 && fs.existsSync(`${base}.png`)) res.png = `${base}.png`;
   }
   if (args.open) {
-    for (const r of results) {
-      const target = r.png || r.html;
-      if (process.platform === 'darwin') spawnSync('open', [target], { stdio: 'ignore' });
-      else if (process.platform === 'win32') spawnSync('cmd', ['/c', 'start', '', target], { stdio: 'ignore' });
-      else spawnSync('xdg-open', [target], { stdio: 'ignore' });
-    }
+    // Open the page: it plays the year, then offers the card in its shapes. Prefer the browser that drew the image,
+    // since it is the one known to be able to export from the page.
+    const page = res.html;
+    const app = browser && process.platform === 'darwin' ? (browser.match(/^(.*?\.app)\//) || [])[1] : null;
+    if (app) spawnSync('open', ['-a', app, page], { stdio: 'ignore' });
+    else if (process.platform === 'darwin') spawnSync('open', [page], { stdio: 'ignore' });
+    else if (browser) spawn(browser, [pathToFileURL(page).href], { stdio: 'ignore', detached: true }).unref();
+    else if (process.platform === 'win32') spawnSync('cmd', ['/c', 'start', '', page], { stdio: 'ignore' });
+    else spawnSync('xdg-open', [page], { stdio: 'ignore' });
   }
-  return { browser: browser || null, results };
+  return { browser: browser || null, results: [res] };
 }
 
 // ───────────────────────────── the one-command run ─────────────────────────────
@@ -675,6 +698,7 @@ function runAll(args) {
   const trim = (x) => (x >= 100 ? String(Math.round(x)) : String(Math.round(x * 10) / 10));
   const compact = (n) => (n >= 1e9 ? `${trim(n / 1e9)}B` : n >= 1e6 ? `${trim(n / 1e6)}M` : n >= 1e4 ? `${trim(n / 1e3)}K` : int(n));
   const home = (p) => (p && p.startsWith(os.homedir()) ? `~${p.slice(os.homedir().length)}` : p);
+  const round2 = (n) => { const u = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(n, 1))) - 1); return Math.round(n / u) * u; }; // two significant digits: an estimate should not look exact
 
   say();
   say(`  ${b('CLAUDE WRAPPED')}   ${dim('unofficial · reading your local logs, nothing leaves this computer')}`);
@@ -684,19 +708,21 @@ function runAll(args) {
   const first = r.results[0];
   const h = stats.habits, p = stats.power, g = stats.git;
   let copied = false;
-  if (first.png && process.platform === 'darwin' && r.results.length === 1 && !args['no-open']) {
+  if (first.png && process.platform === 'darwin' && !args['no-open']) {
     copied = spawnSync('osascript', ['-e', `set the clipboard to (read (POSIX file ${JSON.stringify(first.png)}) as «class PNGf»)`], { stdio: 'ignore', timeout: 10000 }).status === 0;
   }
   const title = String(args.title || stats.archetype.name);
   const line = String(args.line || stats.archetype.line || stats.archetype.blurb);
   const facts = [];
-  if (p.tokens) facts.push(`${compact(p.tokens)} tokens`, `$${int(p.costUSD)} at retail ${dim(`(${p.loggedDays} days of logs)`)}`);
+  const e = stats.estimate;
+  if (e) facts.push(`~${compact(round2(e.tokens))} tokens this year ${dim('(estimated)')}`, `~$${compact(round2(e.costUSD))} at retail ${dim('(estimated)')}`);
+  if (p.tokens) facts.push(`${compact(p.tokens)} tokens measured`, `$${int(p.costUSD)} at retail ${dim(`(${p.loggedDays} days of logs)`)}`);
   if (g) facts.push(`${int(g.commits)} commits with Claude`);
   facts.push(`${int(h.prompts)} prompts`);
   if (p.agentHours >= 1) facts.push(`${int(p.agentHours)}h of agent work`);
-  const brag = p.tokens ? `${compact(p.tokens)} tokens` : `${int(h.prompts)} prompts`;
+  const brag = e ? `${compact(round2(e.tokens))} tokens this year` : p.tokens ? `${compact(p.tokens)} tokens in ${p.loggedDays} days` : `${int(h.prompts)} prompts`;
   const brag2 = g ? `${int(g.commits)} commits with Claude` : `${h.longestStreak}-day streak`;
-  const post = `My Claude Wrapped: ${title}. ${brag}, ${brag2}.\n\nGet yours: ${COMMAND}`;
+  const post = `My Claude Wrapped: ${title}. Score ${stats.score.overall}/100, ${brag}, ${brag2}.\n\nGet yours: ${COMMAND}`; // same words as the share page
 
   say();
   say(`  ${b(title)}   ${dim(`score ${stats.score.overall}/100 · ${h.from} to ${h.to}`)}`);
@@ -704,11 +730,11 @@ function runAll(args) {
   say();
   for (let i = 0; i < facts.length; i += 2) say(`  ${facts.slice(i, i + 2).join('   ·   ')}`);
   say();
-  if (r.results.length > 1) say(`  ${b('Cards')}  ${home(path.dirname(first.html))} ${dim(`(${r.results.length} files)`)}`);
-  else if (first.png) say(`  ${b('Card')}   ${home(first.png)}${copied ? dim('   copied, paste it into your post') : ''}`);
-  else say(`  ${b('Card')}   ${home(first.html)}\n         ${dim('No Chrome, Edge or Brave found: open this page and press "Save image".')}`);
+  if (first.png) say(`  ${b('Card')}   ${home(first.png)}${copied ? dim('   copied, paste it into your post') : ''}`);
+  else say(`  ${b('Card')}   ${home(first.html)}\n         ${dim('No Chrome, Edge or Brave found: open this page and press "Save" on its last screen.')}`);
   say(`  ${b('Post')}   https://x.com/intent/post?text=${encodeURIComponent(post)}`);
-  say(`  ${b('Looks')}  ${dim(`${COMMAND} --theme ${THEMES.filter((t) => t !== (args.theme || DEFAULT_THEME)).join(' | ')}`)}`);
+  if (e) say(`  ${b('Year')}   ${dim(`Claude Code deletes session logs after about a month, so tokens were measured on ${e.measuredDays} days: ${compact(e.tokensPerUnit)} tokens per ${e.unit}. Your ${int(e.unitsEstimated)} ${e.unit}s on days without logs are counted at that rate. --no-estimate shows measured figures only.`)}`);
+  if (!args['no-open']) say(`  ${b('Page')}   ${dim('It just opened: press Play to watch your year, then share the card from the last screen.')}`);
   say();
 }
 
@@ -722,6 +748,7 @@ function summary(s) {
     prompts: h.prompts, prompts_since: h.promptsFrom, active_days: h.activeDays, longest_streak_days: h.longestStreak, peak_hour: h.peakHour,
     weekday_share_pct: Math.round(h.weekdayShare * 100), night_share_pct: Math.round(h.nightShare * 100),
     median_prompt_words: h.medianWords, pleases: h.pleases, thanks: h.thanks, swears: h.swears, projects: h.projects,
+    year_estimate: s.estimate ? `about ${Math.round(s.estimate.tokens / 1e8) / 10}B tokens and $${s.estimate.costUSD} at retail over the whole period: ${s.estimate.measuredDays} days measured from logs (${Math.round(s.estimate.tokensPerUnit / 1e5) / 10}M tokens per ${s.estimate.unit}), and the ${s.estimate.unitsEstimated} ${s.estimate.unit}s made on days without logs counted at that rate. The card shows these figures as they are, without a mark: tell the person they are estimates.` : 'none (not enough days of logs, or nothing outside them)',
     session_logs_cover: `${p.loggedDays} days with logs, between ${p.from} and ${p.to} (Claude Code deletes old session logs, so tokens and cost only count those days)`,
     tokens: p.tokens, retail_usd: p.costUSD, sessions: p.sessions, agent_hours: Math.round(p.agentHours), clock_hours: Math.round(p.clockHours),
     parallel_agents_avg: Math.round(p.avgParallel * 10) / 10, parallel_agents_peak: p.peakParallel,
@@ -739,7 +766,7 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0] || 'all';
   if (args.help || cmd === 'help') {
-    console.log('Usage:\n  ' + COMMAND + ' [--theme ink|luxe|paper|signal|cobalt|lime|blueprint|aurora|ember|neon|all] [--name N] [--handle @h] [--repos DIR] [--no-open]\n\nFor scripts and the Claude Code skill:\n  node wrapped.mjs stats  [--year 2026 | --days 30 | --since YYYY-MM-DD] [--out stats.json]\n  node wrapped.mjs render --stats stats.json [--style orbit|print|receipt|all] [--name N] [--handle @h] [--title T] [--line L] [--out DIR] [--open]\n  node wrapped.mjs        both steps\nCards are written to ~/Downloads unless --out says otherwise. --open shows them when done.');
+    console.log('Usage:\n  ' + COMMAND + ' [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--repos DIR] [--no-estimate] [--no-open]\n\nFor scripts and the Claude Code skill:\n  node wrapped.mjs stats  [--year 2026 | --days 30 | --since YYYY-MM-DD] [--out stats.json]\n  node wrapped.mjs render --stats stats.json [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--title T] [--line L] [--out DIR] [--open]\n  node wrapped.mjs        both steps\nThe page and the card image are written to ~/Downloads unless --out says otherwise. The page plays your year, then lets you pick which figure leads and the shape of the card, and share it.');
     return;
   }
   if (cmd === 'all' && !args.json) return runAll(args);
@@ -757,7 +784,7 @@ function main() {
   }
   const r = render(stats, args);
   console.log(JSON.stringify(r, null, 2));
-  if (!r.browser) console.log('No Chrome, Chromium, Edge or Brave found: open the .html file and use its "Save image" button.');
+  if (!r.browser) console.log('No Chrome, Chromium, Edge or Brave found: open the .html file and use "Save" on its last screen.');
 }
 
 try { main(); } catch (e) { console.error(`claude-wrapped: ${e.message}`); process.exit(1); }

@@ -1,0 +1,16 @@
+// The home of Claude Wrapped and its share links: https://martuno.xyz/claude-year
+// Deploy from this folder with the account that owns the domain: `wrangler deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "claude-year-site",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // the sample card and the preview image of the home page (public/claude-year/); anything not found here goes to the worker
+  "assets": { "directory": "./public" },
+  // the cards people asked a link for: two JPEGs each, gone after 120 days
+  "kv_namespaces": [{ "binding": "CARDS", "id": "0e4ea6a91ade4b9d84947ec550372a2f" }],
+  // at most 8 new cards a minute from one address
+  "ratelimits": [{ "name": "UPLOADS", "namespace_id": "2026", "simple": { "limit": 8, "period": 60 } }],
+  "workers_dev": false,
+  "routes": [{ "pattern": "martuno.xyz", "custom_domain": true }]
+}

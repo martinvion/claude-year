@@ -1,15 +1,16 @@
 # Claude Wrapped
 
-Your year with Claude Code as a share card: tokens, retail cost, commits made with Claude, prompts, agent hours,
-a profile and one sentence. Unofficial. Everything is computed on your computer; nothing is uploaded.
+Your year with Claude Code, played back and put on a share card: tokens, commits made with Claude, agent hours,
+retail cost, a score, a profile and one sentence. Unofficial. Everything is computed on your computer; nothing is
+uploaded unless you ask for a share link.
 
 <p>
-  <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card-ink.jpg" width="32%" alt="A Claude Wrapped card, ink theme">
-  <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card-paper.jpg" width="32%" alt="A Claude Wrapped card, paper theme">
-  <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card-blueprint.jpg" width="32%" alt="A Claude Wrapped card, blueprint theme">
+  <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card.jpg" width="25%" alt="A Claude Wrapped card, post shape">
+  <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card-story.jpg" width="17.5%" alt="A Claude Wrapped card, story shape">
+  <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card-wide.jpg" width="55%" alt="A Claude Wrapped card, wide shape">
 </p>
 
-Sample cards, made-up numbers.
+Sample cards, made-up numbers. More at [martuno.xyz/claude-year](https://martuno.xyz/claude-year).
 
 ## Get yours
 
@@ -17,12 +18,28 @@ Sample cards, made-up numbers.
 npx claude-year
 ```
 
-That is the whole thing. A few seconds later the card (2160 × 2700 PNG) is in `~/Downloads`, open, and on macOS
-already copied to the clipboard so you can paste it into a post (`--no-open` does neither). Needs Node 18 or
-later, and Chrome, Edge or Brave to draw the image. Built and tested on macOS; Linux and Windows are untested.
+That is the whole thing. A few seconds later a page opens. Press Play and it plays your year in a few short
+screens, with a little music made in the page itself: your tokens, your biggest months, the commits you made with
+Claude, the hours your agents worked, your rush hour, your profile and your score. The last screen is your card.
+Beside it you choose which figure leads (your tokens or your score) and a shape (post 4:5, story 9:16, wide 16:9),
+then share on X, LinkedIn, Facebook, WhatsApp or Slack. Instagram gets a story saved to your downloads. The page
+is a file on your computer.
 
-Ten looks: `npx claude-year --theme luxe` (or `paper`, `signal`, `cobalt`, `lime`, `blueprint`, `aurora`, `ember`,
-`neon`; `ink` is the default, `all` renders the ten). Add your handle with `--handle @you`.
+No network takes an image from a share button, so the first time you share, the page asks how you want to do it:
+
+- **With a link.** The card image is uploaded to [martuno.xyz/claude-year](https://martuno.xyz/claude-year) and
+  your post shows it by itself. What is sent: two images of the card, its title, its sentence and the name on it.
+  It stays 120 days, it is not listed anywhere, and you get a link that removes it.
+- **Without.** Nothing is uploaded: the image is copied and you paste it into your post.
+
+You can change your mind with the "Share with a link" box.
+
+The 4:5 card (2160 × 2700 PNG) is also written to `~/Downloads` and, on macOS, already copied to the clipboard
+(`--no-open` skips the page and the clipboard). Needs Node 18 or later, and Chrome, Edge or Brave to draw the
+image. Built and tested on macOS; Linux and Windows are untested.
+
+From the command line: `--layout score` to lead with the score, `--format story` or `--format wide` for the
+other shapes, `--handle @you` to sign it.
 
 ## With Claude Code, as a skill
 
@@ -44,12 +61,22 @@ ln -s "$PWD/skills/claude-wrapped" ~/.claude/skills/claude-wrapped
 
 No text, project name or file path is kept or shown.
 
+## The year is partly an estimate
+
+Claude Code deletes session logs after about a month, so tokens, cost and agent hours can only be measured on
+the days that still have logs. Commits go back over the whole year. The card works out how many tokens went with
+each commit made with Claude on the measured days, and counts every commit made on a day without logs at that
+rate (if you have no such commits, it does the same with prompts). Estimated figures are rounded to two digits.
+The card shows them like any other figure; the command line prints what was measured next to what was estimated.
+`--no-estimate` shows measured figures only.
+
 ## Layout
 
 - `skills/claude-wrapped/SKILL.md`: what Claude follows
 - `skills/claude-wrapped/scripts/wrapped.mjs`: stats and rendering, no dependency
-- `skills/claude-wrapped/assets/card.html`: the card layouts and themes
-- `skills/claude-wrapped/assets/fonts/`: Inter, Instrument Serif, JetBrains Mono (SIL OFL 1.1)
+- `skills/claude-wrapped/assets/card.html`: the page: the animation, the card in its three shapes, the share panel
+- `skills/claude-wrapped/assets/fonts/`: Inter, JetBrains Mono (SIL OFL 1.1)
+- `site/`: the home page and the share links at martuno.xyz/claude-year (a Cloudflare Worker). Not part of the npm package
 
 ## Not affiliated
 
