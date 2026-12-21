@@ -5,7 +5,7 @@ description: Use when someone asks for their Claude Wrapped, a wrapped, year in 
 
 # Claude Wrapped
 
-A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and makes a page that plays the year back (a short animation with music) and ends on a share card. The numbers come from the script. You write the card's sentence. Nothing is sent anywhere by the script. On the page that opens, sharing on X, LinkedIn, Facebook, WhatsApp or Slack uploads the card image to martuno.xyz/claude-year to make a link, and the page says so next to those buttons; Instagram and "Save image" upload nothing.
+A script in this skill reads what is already on this computer (the Claude Code logs, and the git history of the repositories opened with Claude Code), computes the stats and makes a page that plays the year back (a short animation with music) and ends on a share card. The numbers come from the script. You write the card's sentence. The logs and the numbers stay on this computer: the only thing the script sends is one empty ping per run, so runs can be counted (`--no-ping` turns it off; say so if the person asks what leaves their computer). On the page that opens, sharing on X, LinkedIn, Facebook, WhatsApp or Slack uploads the card image to martuno.xyz/claude-year to make a link, and the page says so next to those buttons; Instagram and "Save image" upload nothing.
 
 `W` below is `<this skill's base directory>/scripts/wrapped.mjs` (Node 18 or later, nothing to install).
 

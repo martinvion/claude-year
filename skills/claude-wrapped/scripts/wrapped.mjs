@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Claude Wrapped: reads your local Claude Code logs, computes your stats, and makes a page that plays your year
-// (a short animation with music) and ends on a share card. Everything stays on this computer. No network call,
-// no dependency. Node 18+.
+// (a short animation with music) and ends on a share card. Your logs and your numbers stay on this computer.
+// The one thing sent is an empty ping per run, so runs can be counted (--no-ping turns it off). No dependency. Node 18+.
 //
 //   node wrapped.mjs stats  [--year 2026 | --days 30 | --since 2026-01-01] [--out stats.json]
 //                           [--repos DIR] [--no-git] [--config-dir DIR[,DIR2]]
@@ -688,9 +688,21 @@ function render(stats, args) {
   return { browser: browser || null, results: [res] };
 }
 
+// ───────────────────────────── the ping ─────────────────────────────
+// So the author can count runs: one empty request per run, saying only whether this looks like the first run on this
+// computer. No statistic, no name, no identifier. Off with --no-ping, CLAUDE_YEAR_NO_PING=1, DO_NOT_TRACK=1, or when
+// links are off (CLAUDE_YEAR_SITE=). It never delays the run by more than a second and a half, and never fails it.
+const pings = (args) => Boolean(SITE) && !args['no-ping'] && !process.env.CLAUDE_YEAR_NO_PING && process.env.DO_NOT_TRACK !== '1' && typeof fetch === 'function';
+const STATS_TMP = path.join(os.tmpdir(), 'claude-wrapped-stats.json');
+const ranBefore = (args) => fs.existsSync(STATS_TMP) || fs.existsSync(path.join(path.resolve(String(args.out || path.join(os.homedir(), 'Downloads'))), 'claude-wrapped.html'));
+async function ping(args, first) {
+  if (!pings(args)) return;
+  try { await fetch(`${SITE.replace(/\/+$/, '')}/api/ping${first ? '?first=1' : ''}`, { method: 'POST', signal: AbortSignal.timeout(1500) }); } catch { /* offline, or the site is down: nothing to do */ }
+}
+
 // ───────────────────────────── the one-command run ─────────────────────────────
 
-function runAll(args) {
+async function runAll(args) {
   const tty = process.stdout.isTTY;
   const b = (t) => (tty ? `\x1b[1m${t}\x1b[0m` : t), dim = (t) => (tty ? `\x1b[2m${t}\x1b[0m` : t);
   const say = (t = '') => process.stdout.write(`${t}\n`);
@@ -701,9 +713,10 @@ function runAll(args) {
   const round2 = (n) => { const u = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(n, 1))) - 1); return Math.round(n / u) * u; }; // two significant digits: an estimate should not look exact
 
   say();
-  say(`  ${b('CLAUDE WRAPPED')}   ${dim('unofficial · reading your local logs, nothing leaves this computer')}`);
+  say(`  ${b('CLAUDE WRAPPED')}   ${dim('unofficial · reading your local logs, your numbers stay on this computer')}`);
+  const firstRun = !ranBefore(args);
   const stats = computeStats(args);
-  fs.writeFileSync(path.join(os.tmpdir(), 'claude-wrapped-stats.json'), JSON.stringify(stats));
+  fs.writeFileSync(STATS_TMP, JSON.stringify(stats));
   const r = render(stats, { ...args, open: !args['no-open'] });
   const first = r.results[0];
   const h = stats.habits, p = stats.power, g = stats.git;
@@ -735,7 +748,9 @@ function runAll(args) {
   say(`  ${b('Post')}   https://x.com/intent/post?text=${encodeURIComponent(post)}`);
   if (e) say(`  ${b('Year')}   ${dim(`Claude Code deletes session logs after about a month, so tokens were measured on ${e.measuredDays} days: ${compact(e.tokensPerUnit)} tokens per ${e.unit}. Your ${int(e.unitsEstimated)} ${e.unit}s on days without logs are counted at that rate. --no-estimate shows measured figures only.`)}`);
   if (!args['no-open']) say(`  ${b('Page')}   ${dim('It just opened: press Play to watch your year, then share the card from the last screen.')}`);
+  if (pings(args)) say(`  ${b('Count')}  ${dim(`One empty ping goes to ${SITE.replace(/^https?:\/\//, '').split('/')[0]} so runs can be counted. No data about you. --no-ping turns it off.`)}`);
   say();
+  await ping(args, firstRun);
 }
 
 // ───────────────────────────── main ─────────────────────────────
@@ -762,23 +777,25 @@ function summary(s) {
   };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0] || 'all';
   if (args.help || cmd === 'help') {
-    console.log('Usage:\n  ' + COMMAND + ' [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--repos DIR] [--no-estimate] [--no-open]\n\nFor scripts and the Claude Code skill:\n  node wrapped.mjs stats  [--year 2026 | --days 30 | --since YYYY-MM-DD] [--out stats.json]\n  node wrapped.mjs render --stats stats.json [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--title T] [--line L] [--out DIR] [--open]\n  node wrapped.mjs        both steps\nThe page and the card image are written to ~/Downloads unless --out says otherwise. The page plays your year, then lets you pick which figure leads and the shape of the card, and share it.');
+    console.log('Usage:\n  ' + COMMAND + ' [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--repos DIR] [--no-estimate] [--no-open] [--no-ping]\n\nFor scripts and the Claude Code skill:\n  node wrapped.mjs stats  [--year 2026 | --days 30 | --since YYYY-MM-DD] [--out stats.json]\n  node wrapped.mjs render --stats stats.json [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--title T] [--line L] [--out DIR] [--open]\n  node wrapped.mjs        both steps\nThe page and the card image are written to ~/Downloads unless --out says otherwise. The page plays your year, then lets you pick which figure leads and the shape of the card, and share it.');
     return;
   }
   if (cmd === 'all' && !args.json) return runAll(args);
+  const first = cmd !== 'render' && !ranBefore(args);
   let stats;
   if (cmd === 'render') {
     if (!args.stats) throw new Error('render needs --stats <file> (run "stats" first).');
     stats = JSON.parse(fs.readFileSync(String(args.stats), 'utf8'));
   } else {
     stats = computeStats(args);
-    const out = String(cmd === 'stats' && args.out ? args.out : path.join(os.tmpdir(), 'claude-wrapped-stats.json'));
+    const out = String(cmd === 'stats' && args.out ? args.out : STATS_TMP);
     fs.writeFileSync(out, JSON.stringify(stats));
     console.log(JSON.stringify({ stats_file: out, ...summary(stats) }, null, 2));
+    await ping(args, first);
     if (cmd === 'stats') return;
     delete args.out;
   }
@@ -787,4 +804,4 @@ function main() {
   if (!r.browser) console.log('No Chrome, Chromium, Edge or Brave found: open the .html file and use "Save" on its last screen.');
 }
 
-try { main(); } catch (e) { console.error(`claude-wrapped: ${e.message}`); process.exit(1); }
+main().catch((e) => { console.error(`claude-wrapped: ${e.message}`); process.exit(1); });

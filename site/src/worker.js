@@ -1,6 +1,7 @@
 // martuno.xyz/claude-year: the home of Claude Wrapped, and where a card goes when its owner asks for a share link.
 // A card is two JPEGs (a wide one for link previews, the 4:5 one for the page) and three short texts.
 // Nothing else is received, nothing is listed, and a card expires on its own.
+// It also counts, per day: launches of the command (an empty ping), first launches, and links made.
 
 const BASE = '/claude-year'; // everything lives under this path; the rest of the domain is left free
 
@@ -9,12 +10,14 @@ const TTL = 60 * 60 * 24 * DAYS;
 const SHAPE = { wide: { w: 1600, h: 900, max: 450_000 }, post: { w: 1080, h: 1350, max: 550_000 } };
 const REPO = 'https://github.com/martinvion/claude-year';
 const COMMAND = 'npx claude-year';
+// Cloudflare Web Analytics for the pages: no cookie, visits and where they come from. The token is public by nature.
+const BEACON = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "9a32b1b6406444fd9674bcda5d2e1f15"}'></script>`;
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400' };
 const SAFE = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
-  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://static.cloudflareinsights.com; connect-src https://cloudflareinsights.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
 const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...SAFE, ...extra } });
@@ -48,6 +51,33 @@ function jpegSize(b) {
   return null;
 }
 
+// ── counting. One row per day and per kind; a failure here never breaks a request.
+const today = () => new Date().toISOString().slice(0, 10);
+async function bump(env, kind) {
+  if (!env.DB) return;
+  try { await env.DB.prepare('INSERT INTO counts (day, kind, n) VALUES (?1, ?2, 1) ON CONFLICT (day, kind) DO UPDATE SET n = n + 1').bind(today(), kind).run(); } catch { /* not counted */ }
+}
+// The command says it ran: no body, no identifier, only whether it thinks this is its first time on that computer.
+async function ping(req, env, url, ctx) {
+  const none = new Response(null, { status: 204, headers: CORS });
+  if (env.PINGS) { const { success } = await env.PINGS.limit({ key: req.headers.get('cf-connecting-ip') || 'local' }); if (!success) return none; }
+  ctx.waitUntil(Promise.all([bump(env, 'run'), url.searchParams.get('first') === '1' ? bump(env, 'new') : null]));
+  return none;
+}
+async function stats(env) {
+  const rows = env.DB ? (await env.DB.prepare('SELECT day, kind, n FROM counts ORDER BY day DESC LIMIT 400').all()).results : [];
+  const total = { run: 0, new: 0, card: 0 }, days = new Map();
+  for (const r of rows) { total[r.kind] = (total[r.kind] || 0) + r.n; if (!days.has(r.day)) days.set(r.day, {}); days.get(r.day)[r.kind] = r.n; }
+  const live = (await env.CARDS.list({ limit: 1000 })).keys.filter((k) => k.name.endsWith(':wide')).length;
+  const n = (v) => Number(v || 0).toLocaleString('en-US');
+  const big = (v, label) => `<div><b>${n(v)}</b><span>${label}</span></div>`;
+  const body = `<main class="home"><h1>Claude Wrapped, counted.</h1>
+<p class="lead">Since the counters were added. Days are in UTC. Page views are in Cloudflare, under Web Analytics.</p>
+<div class="nums">${big(total.run, 'launches of the command')}${big(total.new, 'first launches (people, roughly)')}${big(total.card, 'share links made')}${big(live, 'cards online now')}</div>
+<table><tr><th>Day</th><th>Launches</th><th>First launches</th><th>Links</th></tr>${[...days].slice(0, 60).map(([d, k]) => `<tr><td>${d}</td><td>${n(k.run)}</td><td>${n(k.new)}</td><td>${n(k.card)}</td></tr>`).join('') || '<tr><td colspan="4">Nothing yet.</td></tr>'}</table></main>`;
+  return html(shell({ url: '', image: '', title: 'Claude Wrapped, counted', description: '', body, foot: false, beacon: false }), 200, { 'cache-control': 'no-store' });
+}
+
 async function create(req, env, origin) {
   if (env.UPLOADS) {
     const { success } = await env.UPLOADS.limit({ key: req.headers.get('cf-connecting-ip') || 'local' });
@@ -75,6 +105,7 @@ async function create(req, env, origin) {
       env.CARDS.put(`${id}:post`, images.post, { expirationTtl: TTL }),
     ]);
   } catch { return json({ error: 'The share service is full for today.' }, 503); }
+  await bump(env, 'card');
   return json({ url: `${origin}${BASE}/${id}`, remove: `${origin}${BASE}/${id}/delete?t=${token}`, days: DAYS }, 201);
 }
 
@@ -102,6 +133,9 @@ h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.05em;font-w
 .hero,.one{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,410px);gap:60px;align-items:center}
 .one{grid-template-columns:minmax(0,430px) minmax(0,1fr)}
 .shot{width:100%;height:auto;display:block;border-radius:26px;box-shadow:0 0 0 8px #fff,0 34px 70px rgba(24,74,120,.36)}
+table{width:100%;margin-top:34px;border-collapse:collapse;background:#fff;border-radius:22px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px 20px;font-size:15px}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:rgba(11,11,13,.6);font-weight:600}tr+tr td{border-top:1px solid rgba(11,11,13,.08)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}.nums div{background:#fff;border-radius:24px;padding:22px 20px}.nums b{display:block;font-size:44px;line-height:1;font-weight:900;letter-spacing:-.04em}.nums span{display:block;margin-top:8px;font-size:13px;color:rgba(11,11,13,.62)}
 footer{margin-top:28px;font-size:13px;color:rgba(11,11,13,.6);text-align:center}
 form button{font:800 16px/1 inherit;font-family:inherit;color:#fff;background:#0b0b0d;border:0;border-radius:999px;padding:16px 24px;margin-top:24px;cursor:pointer}
 @media (max-width:820px){.hero,.one{grid-template-columns:minmax(0,1fr);gap:34px}figure{max-width:420px;margin:0 auto}}`;
@@ -110,14 +144,14 @@ const COPY = `<div class="cmd"><code><i>$</i>${COMMAND}</code><button type="butt
 const HEAD = `<header><a href="${BASE}">Claude Wrapped</a><a href="${REPO}">GitHub</a></header>`;
 const FOOT = `<footer>Unofficial. Not made or endorsed by Anthropic. <a href="${REPO}">Source on GitHub</a></footer>`;
 
-function shell({ title, description, image, url, body, index, foot = true }) {
+function shell({ title, description, image, url, body, index, foot = true, beacon = true }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">${index ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website"><meta property="og:site_name" content="Claude Wrapped"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="900">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" href="${BASE}/icon.svg" type="image/svg+xml"><link rel="icon" href="${BASE}/icon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="${BASE}/apple-touch-icon.png">
-<style>${STYLE}</style></head><body>${HEAD}${body}${foot ? FOOT : ''}</body></html>`;
+<style>${STYLE}</style></head><body>${HEAD}${body}${foot ? FOOT : ''}${beacon ? BEACON : ''}</body></html>`;
 }
 
 function home(origin) {
@@ -173,7 +207,7 @@ async function remove(req, env, origin, id, url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     try {
@@ -182,6 +216,9 @@ export default {
       if (path !== BASE && !path.startsWith(`${BASE}/`)) return gone();
       const sub = path.slice(BASE.length) || '/';
       if (sub === '/api/cards') return req.method === 'POST' ? await create(req, env, url.origin) : json({ error: 'POST a card here.' }, 405);
+      if (sub === '/api/ping') return req.method === 'POST' ? await ping(req, env, url, ctx) : new Response(null, { status: 405, headers: CORS });
+      // the counters, at an address only the owner knows (wrangler secret put STATS_KEY)
+      if (env.STATS_KEY && sub === `/stats/${env.STATS_KEY}` && req.method === 'GET') return await stats(env);
       if (sub === '/' && req.method === 'GET') return html(home(url.origin), 200, { 'cache-control': 'public, max-age=600' });
       const m = sub.match(/^\/([a-z2-9]{8})(?:\/(card\.jpg|post\.jpg|delete))?$/);
       if (m) {

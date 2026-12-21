@@ -1,8 +1,9 @@
 # Claude Wrapped
 
 Your year with Claude Code, played back and put on a share card: tokens, commits made with Claude, agent hours,
-retail cost, a score, a profile and one sentence. Unofficial. Everything is computed on your computer; the only thing that can leave it
-is the card image, when you share it with a link.
+retail cost, a score, a profile and one sentence. Unofficial. Your logs and your numbers stay on your computer. Two things can leave
+it: an empty ping when the command runs, so runs can be counted, and the card image when you share it with a
+link.
 
 <p>
   <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card.jpg" width="25%" alt="A Claude Wrapped card, post shape">
@@ -58,6 +59,15 @@ ln -s "$PWD/skills/claude-wrapped" ~/.claude/skills/claude-wrapped
   (plus `--repos <folder>`): the commits you authored with a `Co-Authored-By: Claude` line. This is what lets the card go back over the whole year.
 
 No text, project name or file path is kept or shown.
+
+## What it sends
+
+- **One empty ping per run**, to martuno.xyz, so runs can be counted. It carries no statistic, no name and no
+  identifier: only whether this looks like the first run on this computer. `--no-ping`, `CLAUDE_YEAR_NO_PING=1`
+  or `DO_NOT_TRACK=1` turns it off, and the command says so when it runs.
+- **The card image**, only when you share on a network with a link (see above).
+
+The site counts its page views with Cloudflare Web Analytics, which sets no cookie.
 
 ## The year is partly an estimate
 

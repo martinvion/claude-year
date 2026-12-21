@@ -10,7 +10,13 @@
   // the cards people asked a link for: two JPEGs each, gone after 120 days
   "kv_namespaces": [{ "binding": "CARDS", "id": "0e4ea6a91ade4b9d84947ec550372a2f" }],
   // at most 8 new cards a minute from one address
-  "ratelimits": [{ "name": "UPLOADS", "namespace_id": "2026", "simple": { "limit": 8, "period": 60 } }],
+  "ratelimits": [
+    { "name": "UPLOADS", "namespace_id": "2026", "simple": { "limit": 8, "period": 60 } },
+    // at most 30 run pings a minute from one address
+    { "name": "PINGS", "namespace_id": "2027", "simple": { "limit": 30, "period": 60 } }
+  ],
+  // the counters: one row per day and per kind (run, new, card). No address, no identifier.
+  "d1_databases": [{ "binding": "DB", "database_name": "claude-year-stats", "database_id": "f9fde187-1eee-42ad-89cf-3143a10bcb24" }],
   "workers_dev": false,
   "routes": [{ "pattern": "martuno.xyz", "custom_domain": true }]
 }
