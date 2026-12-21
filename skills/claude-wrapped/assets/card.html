@@ -196,14 +196,6 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
     <feComposite in="s" in2="SourceGraphic" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit"/>
     <feComposite in="lit" in2="SourceAlpha" operator="in"/>
   </filter>
-  <filter id="tube" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="h"/>
-    <feDiffuseLighting in="h" surfaceScale="8" diffuseConstant="1.18" lighting-color="#fff" result="dif"><feDistantLight azimuth="230" elevation="58"/></feDiffuseLighting>
-    <feComposite in="SourceGraphic" in2="dif" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="shaded"/>
-    <feSpecularLighting in="h" surfaceScale="8" specularConstant=".9" specularExponent="40" lighting-color="#fff" result="s1"><feDistantLight azimuth="230" elevation="50"/></feSpecularLighting>
-    <feComposite in="s1" in2="shaded" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit"/>
-    <feComposite in="lit" in2="SourceAlpha" operator="in"/>
-  </filter>
   <pattern id="stripe" width="92" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)"><rect width="92" height="92" fill="#fff4e8"/><rect width="46" height="92" fill="#ff5a2b"/></pattern>
   <linearGradient id="cobalt" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="500"><stop offset="0" stop-color="#5b7bff"/><stop offset=".55" stop-color="#2a45f5"/><stop offset="1" stop-color="#1a2fd0"/></linearGradient>
   <linearGradient id="keySide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#aeb8c7"/></linearGradient>
@@ -346,7 +338,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   if (hoursN >= 1) SLIDES.push({ html: `${a(0, 'h', 'Your agents worked')}${a(1, 'big', count(hoursN, 'h'))}${pips >= 2 ? `<div class="pips">${Array.from({ length: pips }, (_, i) => `<u style="width:${pipW}px;--c:${i}"></u>`).join('')}</div>${a(3, 'cap', `Up to ${P.peakParallel} of them at once`)}` : a(3, 'cap', `Across ${int(P.sessions)} sessions`)}` });
   SLIDES.push({ html: `${a(0, 'h', 'Your rush hour')}${a(1, 'big', peak12, 'font-size:320px')}<div class="tall">${H.hours.map((v, i) => `<u class="${i === peakH ? 'top' : v ? '' : 'off'}" style="height:${Math.max(6, Math.round((v / maxH) * 100))}%;--c:${i}"></u>`).join('')}</div><div class="axis"><span>midnight</span><span>noon</span><span>11 pm</span></div>${a(3, 'cap', `Longest streak: ${H.longestStreak} days in a row`)}` });
   SLIDES.push({ html: `${a(0, 'h', 'That makes you')}${a(1, 'name', title.split(' ').map((w) => `<span>${w}</span>`).join(' '))}${a(3, 'cap', line, 'font-size:44px;color:var(--ink);font-weight:600;margin-top:64px')}` });
-  SLIDES.push({ html: `${a(0, 'h', 'Your score')}<div class="ring a" style="--i:1"><svg viewBox="0 0 560 560"><circle cx="280" cy="280" r="250" stroke="rgba(11,11,13,.14)"/><g filter="url(#tube)"><circle class="v" cx="280" cy="280" r="250" transform="rotate(-90 280 280)" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-to="${(RING * (1 - S.overall / 100)).toFixed(1)}"/></g></svg><div><b>${count(S.overall)}</b><span>out of 100</span></div></div>${list(parts.map(([name, v]) => ['', name, v, v / 100]), true)}` });
+  SLIDES.push({ html: `${a(0, 'h', 'Your score')}<div class="ring a" style="--i:1"><svg viewBox="0 0 560 560"><circle cx="280" cy="280" r="250" stroke="rgba(11,11,13,.14)"/><circle class="v" cx="280" cy="280" r="250" transform="rotate(-90 280 280)" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-to="${(RING * (1 - S.overall / 100)).toFixed(1)}"/></svg><div><b>${count(S.overall)}</b><span>out of 100</span></div></div>${list(parts.map(([name, v]) => ['', name, v, v / 100]), true)}` });
   SLIDES.push({ cls: 'end', html: `${a(0, 'h', `Your ${year}, wrapped`, 'font-size:50px')}<div class="a" style="--i:1" id="endcard"></div><div class="btns a" style="--i:3"><button class="pill k" type="button" id="save-card">Save image</button><button class="pill w" type="button" id="again">Replay</button></div>` });
   const LAST = SLIDES.length - 1;
   const DUR = BAR * 2 * 1000; // each screen lasts two bars, so pictures and music change together
