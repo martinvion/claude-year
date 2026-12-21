@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Claude Wrapped: reads your local Claude Code logs, computes your stats, and makes a page that plays your year
-// (a short animation with music) and ends on a share card. Your logs and your numbers stay on this computer.
+// (a short animation) and ends on a share card. Your logs and your numbers stay on this computer.
 // The one thing sent is an empty ping per run, so runs can be counted (--no-ping turns it off). No dependency. Node 18+.
 //
 //   node wrapped.mjs stats  [--year 2026 | --days 30 | --since 2026-01-01] [--out stats.json]

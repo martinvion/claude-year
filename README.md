@@ -20,7 +20,7 @@ npx claude-year
 ```
 
 That is the whole thing. A few seconds later a page opens. Press Play and it plays your year in a few short
-screens, with a little music made in the page itself: your tokens, your biggest months, the commits you made with
+screens: your tokens, your biggest months, the commits you made with
 Claude, the hours your agents worked, your rush hour, your profile and your score. The last screen is your card.
 Beside it you choose which figure leads (your tokens or your score) and click a network. X, LinkedIn, Facebook,
 WhatsApp and Slack get a link that shows the card by itself; Instagram gets a story image saved to your

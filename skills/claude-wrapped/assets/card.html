@@ -24,7 +24,6 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 #top{position:absolute;left:52px;right:44px;top:78px;display:flex;justify-content:space-between;align-items:center;z-index:6;font:700 30px/1 Inter,sans-serif;letter-spacing:-.01em}
 #top span i{font-style:normal;color:var(--mut);font-weight:600}
 #stage[data-at="0"] #top span{visibility:hidden}
-#mute{font:600 26px/1 Inter,sans-serif;color:var(--mut);background:none;border:0;padding:14px;cursor:pointer}
 .slide{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:230px 72px 150px;z-index:3}
 .slide.on{display:flex}
 .h{font:700 62px/1.1 Inter,sans-serif;letter-spacing:-.03em;text-wrap:balance}
@@ -205,7 +204,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
 </defs></svg>
 <div id="fit"><div id="stage">
   <div class="rays"></div>
-  <div id="bars"></div><div id="top"><span>Claude Wrapped <i></i></span><button id="mute" type="button" hidden>Sound on</button></div>
+  <div id="bars"></div><div id="top"><span>Claude Wrapped <i></i></span></div>
   <div id="slides"></div>
 </div></div>
 <aside id="panel">
@@ -288,33 +287,10 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   document.querySelector('#top span i').textContent = year;
   const fitStage = () => { const side = document.body.classList.contains('sharing') && innerWidth > 860 ? 440 : 0; document.documentElement.style.setProperty('--k', Math.max(0.1, Math.min((innerHeight - 24) / 1920, (innerWidth - side - 24) / 1080)).toFixed(4)); };
   fitStage(); addEventListener('resize', fitStage);
-  let seed = (Math.round(P.tokens / 1e6) ^ ((G ? G.commits : H.prompts) * 2654435761)) >>> 0;
   const a = (i, cls, html, style = '') => `<div class="a ${cls}" style="--i:${i};${style}">${html}</div>`;
   const count = (to, suf = '', dec = 0) => `<span data-count="${to}" data-suf="${suf}" data-dec="${dec}">0${suf}</span>`;
   const shown = (el, v) => (+v).toLocaleString('en-US', { minimumFractionDigits: +el.dataset.dec, maximumFractionDigits: +el.dataset.dec }) + el.dataset.suf;
   const counted = (text) => { const m = text.match(/^([\d.,]+)(.*)$/); return m ? count(m[1].replace(/,/g, ''), m[2], (m[1].split('.')[1] || '').length) : text; }; // "8.7B" counts up to 8.7 and keeps its B
-
-  // ── the music: made here from a few oscillators, in a key and at a tempo taken from the numbers. No file, no network.
-  const KEY = [0, 2, 3, 5, 7][seed % 5], BPM = 104 + Math.round((S.overall / 100) * 14), SPB = 60 / BPM, BAR = SPB * 4;
-  const PROG = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]]; // i, VI, III, VII of a minor key
-  const hz = (semi, oct = 0) => 110 * 2 ** ((KEY + semi) / 12 + oct);
-  function bar(ac, out, n, t0, L) { // every note of bar n, starting at t0; L says which instruments play
-    const chord = PROG[n % 4];
-    const env = (g, t, a, peak, r) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + r); };
-    const noise = (t, dur, type, freq, peak) => { const len = Math.ceil(ac.sampleRate * dur), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = type; f.frequency.value = freq; env(g, t, 0.002, peak, dur * 0.9); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur); };
-    if (L.pad) for (const semi of chord) for (const det of [-7, 7]) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(semi, 1); o.detune.value = det; f.type = 'lowpass'; f.frequency.value = 1100; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.25); g.gain.setValueAtTime(0.035, t0 + BAR - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + BAR + 0.05); o.connect(f).connect(g).connect(out); o.start(t0); o.stop(t0 + BAR + 0.1); }
-    if (L.arp) for (let s = 0; s < 16; s++) { const t = t0 + s * SPB / 4, tone = chord[[0, 1, 2, 1, 2, 0, 1, 2][s % 8]], oct = [2, 2, 2, 3, 2, 3, 2, 3][s % 8], o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = hz(tone, oct); env(g, t, 0.004, s % 4 === 0 ? 0.09 : 0.055, 0.16); o.connect(g).connect(out); g.connect(L.delay); o.start(t); o.stop(t + 0.22); }
-    if (L.bass) for (const [beat, len] of [[0, 0.7], [1.5, 0.4], [2, 0.7], [3.5, 0.4]]) { const t = t0 + beat * SPB, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(chord[0], -1); f.type = 'lowpass'; f.frequency.setValueAtTime(520, t); f.frequency.exponentialRampToValueAtTime(140, t + len * SPB); env(g, t, 0.008, 0.26, len * SPB); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + len * SPB + 0.05); }
-    if (L.kick) for (let b = 0; b < 4; b++) { const t = t0 + b * SPB, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.12); env(g, t, 0.003, 0.85, 0.26); o.connect(g).connect(out); o.start(t); o.stop(t + 0.32); if (L.onBeat) L.onBeat(t); }
-    if (L.hat) for (let s = 0; s < 8; s++) noise(t0 + (s + 0.5) * SPB / 2, 0.05, 'highpass', 7500, s % 2 ? 0.07 : 0.12);
-    if (L.clap) for (const b of [1, 3]) noise(t0 + b * SPB, 0.16, 'bandpass', 1700, 0.3);
-  }
-  function chain(ac) { const master = ac.createGain(), comp = ac.createDynamicsCompressor(), delay = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); master.gain.value = 0.6; delay.delayTime.value = SPB * 0.75; fb.gain.value = 0.34; wet.gain.value = 0.3; delay.connect(fb).connect(delay); delay.connect(wet).connect(master); master.connect(comp).connect(ac.destination); return { master, delay }; }
-  const LAYERS = [{}, { pad: 1, arp: 1 }, { pad: 1, arp: 1, kick: 1, bass: 1 }, { pad: 1, arp: 1, kick: 1, bass: 1, hat: 1 }, { pad: 1, arp: 1, kick: 1, bass: 1, hat: 1, clap: 1 }, { pad: 1, arp: 1, bass: 1 }, { pad: 1, arp: 1, kick: 1, hat: 1 }, { pad: 1, arp: 1, kick: 1, bass: 1, hat: 1, clap: 1 }, { pad: 1, arp: 1, kick: 1, bass: 1, hat: 1 }];
-  let ac = null, io = null, nextBar = 0, barNo = 0, muted = false;
-  function startMusic(wait = 0) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); io = chain(ac); nextBar = ac.currentTime + 0.08 + wait; barNo = 0; setInterval(() => { while (ac && nextBar < ac.currentTime + 0.25) { bar(ac, io.master, barNo++, nextBar, { ...LAYERS[Math.min(at, LAYERS.length - 1)], delay: io.delay, onBeat: () => {} }); nextBar += BAR; } }, 40); } catch { ac = null; } }
-  // for a check without loudspeakers: render four bars off line and report how loud they are
-  const audioCheck = async () => { const oc = new OfflineAudioContext(2, Math.ceil(44100 * BAR * 4), 44100), c = chain(oc); for (let n = 0; n < 4; n++) bar(oc, c.master, n, n * BAR, { pad: 1, arp: 1, kick: 1, bass: 1, hat: 1, clap: 1, delay: c.delay }); const b = await oc.startRendering(), d = b.getChannelData(0); let peak = 0, sum = 0; for (const v of d) { const a = Math.abs(v); if (a > peak) peak = a; sum += v * v; } return { bpm: BPM, key: KEY, seconds: +(d.length / 44100).toFixed(1), peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(3) }; };
 
   // ── the screens
   const months = (C.months || []).filter((m) => m.v > 0), maxM = Math.max(1, ...months.map((m) => m.v));
@@ -330,7 +306,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   const maxH = Math.max(1, ...H.hours);
   const RING = 2 * Math.PI * 250;
   const parts = [['Volume', S.volume], ['Consistency', S.consistency], ['Autonomy', S.autonomy], ['Range', S.range]];
-  const SLIDES = [{ cls: 'cover', html: `<div class="art">${objects}</div>${a(6, 't', 'Claude Wrapped')}<button class="pill k a" style="--i:8;margin-top:64px" type="button"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M3 2.5l25 14.5L3 31.5z" fill="#fff"/></svg>Play</button>${a(9, 'cap', 'Sound on · unofficial', 'margin-top:26px;font-size:30px')}` }];
+  const SLIDES = [{ cls: 'cover', html: `<div class="art">${objects}</div>${a(6, 't', 'Claude Wrapped')}<button class="pill k a" style="--i:8;margin-top:64px" type="button"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M3 2.5l25 14.5L3 31.5z" fill="#fff"/></svg>Play</button>${a(9, 'cap', 'unofficial', 'margin-top:26px;font-size:30px')}` }];
   if (hasPower) SLIDES.push({ html: `${a(0, 'h', 'You went through')}${a(1, 'big', counted(tokensText))}${a(2, 'unit', 'tokens')}${a(3, 'cap', E ? `${compact(round2(E.tokens / Math.max(D.daily.length, 1)))} a day on average` : `Measured on ${logDays} days of logs`)}` });
   else SLIDES.push({ html: `${a(0, 'h', 'You sent')}${a(1, 'big', count(H.prompts))}${a(2, 'unit', 'prompts')}${a(3, 'cap', `Over ${int(H.activeDays)} active days`)}` });
   if (top5.length >= 3) SLIDES.push({ html: `${a(0, 'h', 'Your biggest months')}${list(top5.map((m, i) => [i + 1, MONTHS[+m.ym.slice(5) - 1], monthText(m.v), m.v / maxM]))}${a(7, 'cap', C.monthsUnit !== 'tokens' ? 'Prompts sent each month' : E ? 'Tokens, month by month' : 'Tokens on the days that still have logs', 'font-size:32px;margin-top:70px')}` });
@@ -342,8 +318,8 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   SLIDES.push({ html: `${a(0, 'h', 'Your score')}<div class="ring a" style="--i:1"><svg viewBox="0 0 560 560"><circle cx="280" cy="280" r="250" stroke="rgba(11,11,13,.14)"/><circle class="v" cx="280" cy="280" r="250" transform="rotate(-90 280 280)" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-to="${(RING * (1 - S.overall / 100)).toFixed(1)}"/></svg><div><b>${count(S.overall)}</b><span>out of 100</span></div></div>${list(parts.map(([name, v]) => ['', name, v, v / 100]), true)}` });
   SLIDES.push({ cls: 'end', html: `${a(0, 'h', `Your ${year}, wrapped`, 'font-size:50px')}<div class="a" style="--i:1" id="endcard"></div><div class="btns a" style="--i:3"><button class="pill k" type="button" id="save-card">Save image</button><button class="pill w" type="button" id="again">Replay</button></div>` });
   const LAST = SLIDES.length - 1;
-  const DUR = BAR * 2 * 1000; // each screen lasts two bars, so pictures and music change together
-  const slidesBox = document.getElementById('slides'), bars = document.getElementById('bars'), mute = document.getElementById('mute');
+  const DUR = 4200; // how long each screen stays before the next one comes
+  const slidesBox = document.getElementById('slides'), bars = document.getElementById('bars');
   slidesBox.innerHTML = SLIDES.map((s, i) => `<section class="slide ${s.cls || ''}" data-i="${i}">${s.html}</section>`).join('');
   bars.innerHTML = SLIDES.slice(1).map(() => '<i><b></b></i>').join('');
   // the card on the last screen, in the shape that is chosen
@@ -362,21 +338,18 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
     else on.querySelectorAll('[data-count]').forEach((el) => { const to = +el.dataset.count, start = performance.now(), f = (now) => { const p = Math.min(1, (now - start - 300) / 1300), e = p <= 0 ? 0 : 1 - 2 ** (-10 * p); el.textContent = shown(el, p >= 1 ? to : to * e); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     document.querySelectorAll('.ring .v').forEach((c) => { c.style.transition = 'none'; c.setAttribute('stroke-dashoffset', c.getAttribute('stroke-dasharray')); });
     on.querySelectorAll('.ring .v').forEach((c) => { if (STILL) return c.setAttribute('stroke-dashoffset', c.dataset.to); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = ''; c.setAttribute('stroke-dashoffset', c.dataset.to); })); });
-    if (io) io.master.gain.setTargetAtTime(muted ? 0 : at === LAST ? 0.32 : 0.6, ac.currentTime, 0.4);
     t0 = performance.now(); bars.querySelectorAll('b').forEach((b, k) => { b.style.width = k < at - 1 ? '100%' : '0'; });
   }
   function tick(now) { if (started && at > 0 && at < LAST) { const p = (now - t0) / DUR, b = bars.querySelectorAll('b')[at - 1]; if (b) b.style.width = `${Math.min(100, p * 100)}%`; if (p >= 1) show(at + 1); } else if (at === LAST) { const b = bars.querySelectorAll('b')[at - 1]; if (b) b.style.width = '100%'; } requestAnimationFrame(tick); }
-  // Play: the objects leave to their sides, then the first screen comes. The music waits the same time, so screens still change on the bar.
+  // Play: the objects leave to their sides, then the first screen comes.
   const LEAVE = matchMedia('(prefers-reduced-motion: reduce)').matches || STILL ? 0 : 420; let leaving = false;
-  function begin() { if (started) return; started = true; startMusic(LEAVE / 1000); mute.hidden = false; if (!LEAVE) return show(1); leaving = true; document.querySelector('.cover').classList.add('leaving'); setTimeout(() => { leaving = false; document.querySelector('.cover').classList.remove('leaving'); show(1); }, LEAVE); }
-  const replay = () => { if (!ac) { startMusic(); mute.hidden = false; } started = true; show(1); };
+  function begin() { if (started) return; started = true; if (!LEAVE) return show(1); leaving = true; document.querySelector('.cover').classList.add('leaving'); setTimeout(() => { leaving = false; document.querySelector('.cover').classList.remove('leaving'); show(1); }, LEAVE); }
+  const replay = () => { started = true; show(1); };
   stage.addEventListener('click', (ev) => {
-    if (ev.target.closest('#mute')) { muted = !muted; mute.textContent = muted ? 'Sound off' : 'Sound on'; if (io) io.master.gain.setTargetAtTime(muted ? 0 : 0.6, ac.currentTime, 0.05); return; }
     if (ev.target.closest('#again')) return replay();
     if (ev.target.closest('#save-card')) { save().then(() => step('Image saved', 'It is in your downloads.'), fail); return; }
     if (leaving) return;
     if (!started) return begin();
-    if (!ac) { startMusic(); mute.hidden = false; }
     if (at === LAST) return; // the last screen stays: its buttons are the way on
     const r = stage.getBoundingClientRect(); show(at + ((ev.clientX - r.left) / r.width < 0.3 ? -1 : 1) || 1);
   });
@@ -500,8 +473,8 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
     const n = NETS.find((x) => x.id === b.dataset.n);
     return !SITE || n.id === 'instagram' ? viaImage(n) : viaLink(n);
   });
-  // for checks without eyes or loudspeakers
-  window.__cw = { show: (i) => { started = true; show(i); t0 = Infinity; }, last: LAST, audio: audioCheck, image: async (format, opts = {}) => { const b = await toBlob({ format, ...opts }), bmp = await createImageBitmap(b); return { bytes: b.size, type: b.type, width: bmp.width, height: bmp.height }; } };
+  // for checks without eyes
+  window.__cw = { show: (i) => { started = true; show(i); t0 = Infinity; }, last: LAST, image: async (format, opts = {}) => { const b = await toBlob({ format, ...opts }), bmp = await createImageBitmap(b); return { bytes: b.size, type: b.type, width: bmp.width, height: bmp.height }; } };
 })();
 </script>
 </body>
