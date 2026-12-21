@@ -89,13 +89,10 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .axis{display:flex;justify-content:space-between;width:758px;margin-top:18px;font:600 26px/1 Inter,sans-serif;color:var(--mut)}
 .name{font:900 240px/.9 Inter,sans-serif;letter-spacing:-.06em;max-width:936px;margin-top:56px}
 .name span{white-space:nowrap}
-.ring{position:relative;width:560px;height:560px;margin-top:60px}
-.ring svg{width:100%;height:100%;overflow:visible}
-.ring circle{fill:none;stroke-width:46}
-.ring .v{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset 1500ms var(--ease) 350ms}
-.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring div>span{font:600 38px/1 Inter,sans-serif;color:var(--mut);margin-top:12px}
-.ring div b{font:900 230px/.9 Inter,sans-serif;letter-spacing:-.06em}
+.badge{flex:none;width:540px;margin-top:40px;filter:drop-shadow(0 30px 24px rgba(24,74,120,.32))}
+.badge svg,.c-badge svg{display:block;width:100%;height:auto;overflow:visible}
+.reveal .name{margin-top:26px;font-size:200px}
+.reveal .unit{font-size:44px;color:var(--mut);font-weight:700;margin-top:30px}
 .end{gap:46px}
 .frame{flex:none;border-radius:40px;overflow:hidden;box-shadow:0 0 0 10px #fff,0 44px 70px rgba(24,74,120,.36)}
 .frame>div{transform-origin:0 0}
@@ -113,6 +110,9 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .c-big{font:900 280px/.86 Inter,sans-serif;letter-spacing:-.06em;margin-top:52px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .c-unit{font:800 52px/1 Inter,sans-serif;letter-spacing:-.03em;margin-top:42px}
 .c-unit i{font-style:normal;color:var(--mut);font-weight:600}
+.c-badge{flex:none;width:372px;margin-top:14px;filter:drop-shadow(0 16px 14px rgba(24,74,120,.3))}
+.c-big.t{font-size:136px;line-height:.92;letter-spacing:-.055em;margin-top:0}
+.card.rank .c-unit{margin-top:18px;font-size:42px}
 .c-line{display:none;font:500 40px/1.3 Inter,sans-serif;color:var(--mut);margin-top:40px;max-width:860px;text-wrap:balance}
 .c-side{margin-top:auto;display:flex;flex-direction:column;gap:30px}
 .c-name{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
@@ -132,6 +132,7 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .card.story .c-big{font-size:330px;margin-top:86px}
 .card.story .c-unit{font-size:58px;margin-top:50px}
 .card.story .c-line{display:block}
+.card.story .c-badge{width:440px;margin-top:40px}.card.story .c-big.t{font-size:150px;margin-top:30px}.card.story.rank .c-unit{font-size:50px;margin-top:28px}
 .card.story .c-name b{font-size:120px}.card.story .c-name span{font-size:26px}
 .card.story .c-cell{height:190px;padding-top:44px}.card.story .c-cell b{font-size:68px}.card.story .c-cell span{font-size:25px;max-width:200px}
 .card.story .c-side{gap:44px}
@@ -143,6 +144,8 @@ body.shot{display:block;background:none} body.shot #fit,body.shot #panel{display
 .card.wide .c-art .o1,.card.wide .c-art .o4{width:214px}.card.wide .c-art .o2{width:189px}.card.wide .c-art .o3{width:179px}
 .card.wide .c-big{font-size:250px;margin-top:44px}
 .card.wide .c-unit{font-size:46px}
+.card.wide .c-badge{width:250px;margin-top:8px}.card.wide .c-big.t{font-size:104px;margin-top:16px}.card.wide.rank .c-unit{font-size:38px;margin-top:16px}
+.card.wide.rank .c-art{height:210px}.card.wide.rank .c-art .o1,.card.wide.rank .c-art .o4{width:180px}.card.wide.rank .c-art .o2{width:159px}.card.wide.rank .c-art .o3{width:150px}
 .card.wide .c-name b{font-size:84px}
 .card.wide .c-four{grid-template-columns:repeat(2,1fr)}
 .card.wide .c-cell{height:132px;padding-top:28px}.card.wide .c-cell span{max-width:none}
@@ -172,7 +175,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
 #panel .go{color:#fff} #panel .go.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 @media (hover:hover) and (pointer:fine){.share button:hover{background:#dde8f0}}
 @media (max-width:860px){body.sharing #panel{position:fixed;left:12px;right:12px;bottom:12px;width:auto;max-height:64vh;z-index:9;box-shadow:0 -10px 60px rgba(0,0,0,.45)}}
-@media (prefers-reduced-motion:reduce){.slide.on .a,.slide.on .line s,.slide.on .dots u,.slide.on .tall u,.slide.on .pips u,.cover.on>.art .ob,.cover.on.leaving>.art .ob,.cover.on.leaving>.a,.rays,body.sharing #panel,#hint.in{animation:none}.ring .v{transition:none}}
+@media (prefers-reduced-motion:reduce){.slide.on .a,.slide.on .line s,.slide.on .dots u,.slide.on .tall u,.slide.on .pips u,.cover.on>.art .ob,.cover.on.leaving>.art .ob,.cover.on.leaving>.a,.rays,body.sharing #panel,#hint.in{animation:none}}
 </style>
 </head>
 <body>
@@ -197,10 +200,39 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
     <feComposite in="lit" in2="SourceAlpha" operator="in"/>
   </filter>
   <pattern id="stripe" width="92" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)"><rect width="92" height="92" fill="#fff4e8"/><rect width="46" height="92" fill="#ff5a2b"/></pattern>
+  <linearGradient id="rk0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeb184"/><stop offset="1" stop-color="#b4673a"/></linearGradient>
+  <linearGradient id="rk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f4f8"/><stop offset="1" stop-color="#97a4b6"/></linearGradient>
+  <linearGradient id="rk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset="1" stop-color="#e29b12"/></linearGradient>
+  <linearGradient id="rk3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe6c6"/><stop offset="1" stop-color="#1c9f7c"/></linearGradient>
   <linearGradient id="cobalt" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="500"><stop offset="0" stop-color="#5b7bff"/><stop offset=".55" stop-color="#2a45f5"/><stop offset="1" stop-color="#1a2fd0"/></linearGradient>
   <linearGradient id="keySide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#aeb8c7"/></linearGradient>
   <linearGradient id="keyTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f4f8"/></linearGradient>
   <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a31"/><stop offset="1" stop-color="#101014"/></linearGradient>
+  <!-- metals for the frames, deep fields behind the gems -->
+  <linearGradient id="m0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b98f"/><stop offset="1" stop-color="#a85a2c"/></linearGradient>
+  <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#8f9cae"/></linearGradient>
+  <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#d98f0c"/></linearGradient>
+  <linearGradient id="f0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3a1e"/><stop offset="1" stop-color="#34190a"/></linearGradient>
+  <linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#525c70"/><stop offset="1" stop-color="#232936"/></linearGradient>
+  <linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5410"/><stop offset="1" stop-color="#3a2604"/></linearGradient>
+  <linearGradient id="f3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11604a"/><stop offset="1" stop-color="#062a20"/></linearGradient>
+  <linearGradient id="f5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a32"/><stop offset="1" stop-color="#08080a"/></linearGradient>
+  <!-- wood, for the first rank: planks with a grain -->
+  <pattern id="wd" width="340" height="46" patternUnits="userSpaceOnUse"><rect width="340" height="46" fill="#c99158"/><rect y="22" width="340" height="24" fill="#bd8650"/><path d="M0 7Q85 2 170 8T340 7M0 15Q85 19 170 14T340 16M0 31Q85 27 170 33T340 30M0 40Q85 43 170 38T340 41" fill="none" stroke="#9a6534" stroke-width="2.2"/><path d="M0 22H340" stroke="#8a5628" stroke-width="2.6"/></pattern>
+  <linearGradient id="fw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c3a1b"/><stop offset="1" stop-color="#2a1808"/></linearGradient>
+  <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc892"/><stop offset="1" stop-color="#b17a41"/></linearGradient>
+  <linearGradient id="me" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3d4"/><stop offset="1" stop-color="#149672"/></linearGradient>
+  <linearGradient id="mo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3d47"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+  <linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4b58"/><stop offset="1" stop-color="#101014"/></linearGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="puffs" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="h"/>
+    <feDiffuseLighting in="h" surfaceScale="7" diffuseConstant="1.18" lighting-color="#fff" result="dif"><feDistantLight azimuth="230" elevation="58"/></feDiffuseLighting>
+    <feComposite in="SourceGraphic" in2="dif" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="shaded"/>
+    <feSpecularLighting in="h" surfaceScale="7" specularConstant=".9" specularExponent="34" lighting-color="#fff" result="s1"><feDistantLight azimuth="230" elevation="50"/></feSpecularLighting>
+    <feComposite in="s1" in2="shaded" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit"/>
+    <feComposite in="lit" in2="SourceAlpha" operator="in"/>
+  </filter>
 </defs></svg>
 <div id="fit"><div id="stage">
   <div class="rays"></div>
@@ -209,7 +241,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
 </div></div>
 <aside id="panel">
   <h1>Share your card</h1>
-  <div class="seg" data-k="lead"><button type="button" data-v="tokens">Tokens first</button><button type="button" data-v="score">Score first</button></div>
+  <div class="seg" data-k="lead"><button type="button" data-v="rank">Rank first</button><button type="button" data-v="tokens">Tokens first</button></div>
   <div class="share" id="share"></div>
   <p id="note"></p>
   <p id="hint" role="status" aria-live="polite"></p>
@@ -217,7 +249,33 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
 <script id="data" type="application/json">"__DATA__"</script>
 <script>
 (() => {
-  const D = JSON.parse(document.getElementById('data').textContent);
+  // The numbers come with the page (the file the command writes) or, when the site serves this page, in the address
+  // after "#": that part of an address is never sent to a server. They are kept for the tab, so a reload works.
+  let raw = JSON.parse(document.getElementById('data').textContent);
+  const HOSTED = !(raw && raw.card);
+  if (HOSTED) {
+    let packed = location.hash.startsWith('#d=') ? location.hash.slice(3) : '';
+    try { if (packed) { sessionStorage.setItem('claude-year', packed); history.replaceState(null, '', location.pathname + location.search); } else packed = sessionStorage.getItem('claude-year') || ''; } catch { /* storage is off: the address keeps the numbers */ }
+    try { raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); } catch { raw = null; }
+    if (!raw || !raw.card) { location.replace(location.pathname.replace(/\/play(\.html)?\/?$/, '') || '/'); return; }
+  }
+  // Wherever they came from, they are text until tidied: every figure becomes a number, every label a short string.
+  const num = (x) => (Number.isFinite(+x) ? +x : 0), str = (x, n) => String(x == null ? '' : x).slice(0, n), o = (x) => (x && typeof x === 'object' ? x : {});
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const D = (() => {
+    const c = o(raw.card), h = o(raw.habits), p = o(raw.power), sc = o(raw.score), w = o(raw.window), e = raw.estimate ? o(raw.estimate) : null, g = raw.git ? o(raw.git) : null, d = o(raw.days);
+    return {
+      card: { name: str(c.name, 40), handle: str(c.handle, 40), title: str(c.title, 24), line: str(c.line, 100), command: str(c.command, 40), layout: c.layout === 'tokens' ? 'tokens' : 'rank', format: str(c.format, 8), site: str(c.site, 80),
+        months: (Array.isArray(c.months) ? c.months : []).slice(0, 24).map((m) => ({ ym: /^\d{4}-\d{2}$/.test(o(m).ym) ? m.ym : '', v: num(o(m).v) })).filter((m) => m.ym), monthsUnit: c.monthsUnit === 'prompts' ? 'prompts' : 'tokens' },
+      habits: { to: DAY.test(h.to) ? h.to : '2026-12-31', prompts: num(h.prompts), activeDays: num(h.activeDays), longestStreak: num(h.longestStreak), hours: Array.from({ length: 24 }, (_, i) => num(o(h.hours)[i])) },
+      power: { tokens: num(p.tokens), loggedDays: num(p.loggedDays), days: num(p.days), agentHours: num(p.agentHours), costUSD: num(p.costUSD), peakParallel: num(p.peakParallel), sessions: num(p.sessions) },
+      score: { overall: num(sc.overall), volume: num(sc.volume), consistency: num(sc.consistency), autonomy: num(sc.autonomy), range: num(sc.range) },
+      window: { year: num(w.year), label: str(w.label, 24) },
+      estimate: e ? { tokens: num(e.tokens), agentHours: num(e.agentHours), costUSD: num(e.costUSD) } : null,
+      git: g ? { commits: num(g.commits), repos: num(g.repos) } : null,
+      days: { from: DAY.test(d.from) ? d.from : '2026-01-01', a: str(d.a, 800).replace(/[^0-9a-z]/g, '') || '0' }, // one character per day, 0 to z: how busy it was
+    };
+  })();
   const C = D.card, H = D.habits, P = D.power, S = D.score;
   const Q = new URLSearchParams(location.search), STILL = Q.has('still'), SHOT = location.hash === '#shot';
   if (STILL) document.body.classList.add('still');
@@ -230,8 +288,11 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const year = pd(H.to).getFullYear();
-  const span = D.window && !D.window.year && D.window.label ? D.window.label : `in ${year}`; // "in 2026", "last 30 days", "since 2026-06-01"
-  const title = esc(C.title), line = esc(C.line), who = esc(C.handle || C.name);
+  const span = !D.window.year && D.window.label ? esc(D.window.label) : `in ${year}`; // "in 2026", "last 30 days", "since 2026-06-01"
+  // The rank: six of them, from the score. It is the name on the card, unless the person gave another title.
+  const RANKS = [['Prompt Rookie', 0], ['Vibe Coder', 35], ['Prompt Master', 50], ['Agent Wrangler', 65], ['AI Native', 80], ['Final Boss', 92]];
+  const level = RANKS.reduce((k, r, i) => (S.overall >= r[1] ? i : k), 0), rankName = C.title || RANKS[level][0];
+  const title = esc(rankName), line = esc(C.line), who = esc(C.handle || C.name);
   const hasPower = P.tokens > 0;
   // E: the whole period, estimated from the days that have logs. Shown like any other figure, rounded to two significant digits.
   const E = hasPower && D.estimate && D.estimate.tokens > P.tokens ? D.estimate : null;
@@ -255,7 +316,58 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
 
   // ── the share card, in a shape (post, story, wide) and with one figure leading (tokens or score)
   const FORMATS = { post: [1080, 1350], story: [1080, 1920], wide: [1600, 900] };
-  const st = { lead: C.layout === 'score' ? 'score' : 'tokens', format: FORMATS[C.format] ? C.format : 'post' };
+  const st = { lead: C.layout === 'tokens' ? 'tokens' : 'rank', format: FORMATS[C.format] ? C.format : 'post' };
+  // One emblem per rank, each in one material: solid wings behind from the fourth rank, a shield, a dark field, a cut gem, then chevrons or stars.
+  function emblem(l, orn = 'wings') {
+    const pts = (a) => a.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const star = (cx, cy, R, r, n = 5) => pts(Array.from({ length: n * 2 }, (_, i) => { const t = -Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r : R; return [cx + q * Math.cos(t), cy + q * Math.sin(t)]; }));
+    // one material per rank, for the frame, the field, the gem and the marks: wood, bronze, silver, gold, emerald, obsidian
+    const metal = ['wd', 'm0', 'm1', 'm2', 'me', 'mo'][l], fieldPaint = ['fw', 'f0', 'f1', 'f2', 'f3', 'f5'][l], gemPaint = ['gw', 'rk0', 'rk1', 'rk2', 'rk3', 'go'][l];
+    const lit = l === 5 ? 'gloss' : 'puff', mark = ['gw', 'm0', 'm1', 'm2', 'me', 'm1'][l];
+    // what is added behind the shield from the fourth rank on: nothing, laurel branches, or solid wings
+    const mfill = `fill="url(#${metal})" stroke="url(#${metal})"`, olit = l === 5 ? 'gloss' : 'puffs';
+    const mirror = (g) => `${g}<g transform="translate(340 0) scale(-1 1)">${g}</g>`;
+    let behind = '';
+    if (l >= 3 && orn === 'laurel') {
+      const angles = [[150, 178, 206], [132, 156, 180, 204, 228], [120, 142, 164, 186, 208, 230]][l - 3];
+      const leaf = (t) => { const a = (t * Math.PI) / 180, x = 170 + 132 * Math.cos(a), y = 172 + 132 * Math.sin(a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="25" ry="11.5" transform="rotate(${t + 58} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; };
+      behind = `<g ${mfill} stroke-width="3" filter="url(#${olit})">${mirror(angles.map(leaf).join(''))}</g>`;
+    }
+    if (l >= 3 && orn === 'wings') {
+      const blades = [[[205, 92, 21]], [[218, 118, 23], [196, 92, 20]], [[228, 136, 25], [208, 114, 22], [188, 86, 19]]][l - 3];
+      const blade = ([ang, len, h], i) => `<path d="M0 ${-h}Q${len * 0.62} ${-h * 1.1} ${len} 0Q${len * 0.62} ${h * 0.9} 0 ${h}Z" transform="translate(118 ${142 + i * 24}) rotate(${ang})" stroke-linejoin="round"/>`;
+      behind = `<g ${mfill} stroke-width="6" filter="url(#${olit})">${mirror(blades.map(blade).join(''))}</g>`;
+    }
+    const glow = l >= 3 ? `<circle cx="170" cy="160" r="${l === 5 ? 122 : 104}" fill="${['', '', '', '#ffe9a0', '#9ff3d6', '#ffffff'][l]}" opacity="${l === 5 ? 0.7 : 0.45}" filter="url(#soft)"/>` : '';
+    const wings = behind, crown = '';
+    const S = 'M170 44C202 64 236 70 262 70V160C262 220 222 258 170 280 118 258 78 220 78 160V70C104 70 138 64 170 44Z';
+    const shield = `<path d="${S}" fill="url(#${metal})" stroke="url(#${metal})" stroke-width="16" stroke-linejoin="round" filter="url(#${lit})"/>`;
+    const field = `<path d="${S}" transform="translate(170 162) scale(.8) translate(-170 -162)" fill="url(#${fieldPaint})"/><path d="${S}" transform="translate(170 162) scale(.8) translate(-170 -162)" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="5"/>`;
+    // the gem: a different cut for each rank
+    const cx = 170, cy = 146;
+    const cut = [
+      [[0, -46], [44, -14], [28, 40], [-28, 40], [-44, -14]],
+      [[-22, -46], [22, -46], [46, -22], [46, 22], [22, 46], [-22, 46], [-46, 22], [-46, -22]],
+      [[0, -50], [44, -25], [44, 25], [0, 50], [-44, 25], [-44, -25]],
+      [[-30, -44], [30, -44], [58, -10], [0, 58], [-58, -10]],
+      [[-30, -44], [30, -44], [58, -10], [0, 58], [-58, -10]],
+      [[-30, -44], [30, -44], [58, -10], [0, 58], [-58, -10]],
+    ][l].map(([x, y]) => [cx + x, cy + y]);
+    const gy = l >= 3 ? cy - 10 : cy;
+    const shade = [0.4, 0.08, 0.24, 0, 0.16, 0.3, 0.05, 0.2];
+    const facets = cut.map((p, i) => { const q = cut[(i + 1) % cut.length], dark = (p[1] + q[1]) / 2 > gy; return `<polygon points="${pts([[cx, gy], p, q])}" fill="${dark ? '#000' : '#fff'}" opacity="${dark ? shade[i % 8] * 0.45 : shade[i % 8]}"/>`; }).join('');
+    const table = `<polygon points="${pts(cut.map((p) => [cx + (p[0] - cx) * 0.4, gy + (p[1] - gy) * 0.4]))}" fill="#fff" opacity="0.3"/>`;
+    const gem = `<polygon points="${pts(cut)}" fill="url(#${gemPaint})" stroke="url(#${gemPaint})" stroke-width="8" stroke-linejoin="round" filter="url(#${l === 5 ? 'gloss' : 'puffs'})"/>${facets}${table}`;
+    // what says the rank: one to three chevrons, then one to three stars
+    const n = (l % 3) + 1, y0 = 226;
+    const marks = l < 3
+      ? Array.from({ length: n }, (_, i) => `<path d="M${152 - 0} ${y0 - (n - 1) * 9 + i * 18 - 6}l18 11 18-11" fill="none" stroke="url(#${mark})" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+      : Array.from({ length: n }, (_, i) => `<polygon points="${star(170 + (i - (n - 1) / 2) * 34, y0 - 2, 15, 6.4)}" fill="url(#${mark})" stroke="url(#${mark})" stroke-width="3" stroke-linejoin="round"/>`).join('');
+    const spark = (x, y, r) => `<polygon points="${star(x, y, r, r * 0.28, 4)}" fill="#fff"/>`;
+    const sparks = l >= 3 ? spark(124, 104, 13) + spark(222, 128, 9) + (l === 5 ? spark(210, 92, 7) : '') : '';
+    return `<svg viewBox="0 0 340 300" aria-hidden="true">${glow}${wings}${crown}${shield}${field}${gem}${marks}${sparks}</svg>`;
+  }
+  const badge = () => emblem(level);
   const volume = hasPower
     ? { big: tokensText, unit: E ? `tokens ${span}` : `tokens <i>in ${logDays} days of logs</i>`, label: E ? 'tokens' : `tokens in ${logDays} days` }
     : { big: int(H.prompts), unit: `prompts ${span}`, label: 'prompts' };
@@ -268,12 +380,15 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   facts.push([String(H.longestStreak), 'days in a row'], [int(H.activeDays), 'active days'], [peak12, 'rush hour']);
   const cell = (v, label) => `<div class="c-cell"><b data-fit="36">${v}</b><span>${label}</span></div>`;
   const cardHTML = (format = st.format, lead = st.lead) => {
-    const hero = lead === 'score' ? { big: String(S.overall), unit: `score <i>out of 100</i>` } : volume;
-    const small = lead === 'score' ? [volume.big, volume.label] : [`${S.overall}<em> /100</em>`, 'score'];
-    return `<div class="card ${format}"><div class="rays"></div>
+    const rankFirst = lead !== 'tokens', of = `${level + 1} of ${RANKS.length}`;
+    const hero = rankFirst
+      ? `<div class="c-badge">${badge()}</div><div class="c-big t" data-fit="0">${title}</div><div class="c-unit">rank <i>${of}</i></div>`
+      : `<div class="c-big" data-fit="0">${volume.big}</div><div class="c-unit">${volume.unit}</div>`;
+    const cells = rankFirst ? [[volume.big, volume.label], ...facts.slice(0, 3)] : facts.slice(0, 4);
+    return `<div class="card ${format}${rankFirst ? ' rank' : ''}"><div class="rays"></div>
     <div class="c-top"><span>Claude Wrapped</span><span>${who}</span></div>
-    <div class="c-hero"><div class="c-art">${objects}</div><div class="c-big" data-fit="0">${hero.big}</div><div class="c-unit">${hero.unit}</div><div class="c-line">${line}</div></div>
-    <div class="c-side"><div class="c-name"><span>profile</span><b data-fit="0">${title}</b></div><div class="c-four">${cell(small[0], small[1])}${facts.slice(0, 3).map(([v, l]) => cell(v, l)).join('')}</div>
+    <div class="c-hero"><div class="c-art">${objects}</div>${hero}<div class="c-line">${line}</div></div>
+    <div class="c-side">${rankFirst ? '' : `<div class="c-name"><span>rank ${of}</span><b data-fit="0">${title}</b></div>`}<div class="c-four">${cells.map(([v, l]) => cell(v, l)).join('')}</div>
     <div class="c-foot"><span class="c-cmd"><i>$</i>${esc(C.command)}</span></div></div>
   </div>`;
   };
@@ -297,25 +412,24 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   const monthText = (v) => (C.monthsUnit === 'tokens' ? compact(E ? round2(v) : v) : int(v));
   const top5 = [...months].sort((x, y) => y.v - x.v).slice(0, 5);
   const list = (rows, flat) => `<div class="list${flat ? ' flat' : ''}">${rows.map(([n, name, val, share], i) => `<div class="row a${!flat && i === 0 ? ' top' : ''}" style="--i:${i + 1}">${flat ? '' : `<b>${n}</b>`}<span>${name}</span><em>${val}</em><div class="line"><s style="width:${Math.max(4, Math.round(share * 100))}%;--i:${i + 1}"></s></div></div>`).join('')}</div>`;
-  const lead = (pd(D.daily[0].date).getDay() + 6) % 7; // the calendar starts on a Monday
-  const days = [...Array.from({ length: lead }, () => 0), ...D.daily.map((d) => d.a || 0)];
+  const lead = (pd(D.days.from).getDay() + 6) % 7; // the calendar starts on a Monday
+  const days = [...Array.from({ length: lead }, () => 0), ...[...D.days.a].map((ch) => parseInt(ch, 36))];
   const busy = days.filter((v) => v > 0).sort((x, y) => x - y), topLevel = busy.length ? busy[Math.floor(busy.length * 0.9)] : 1;
   const weeks = Math.ceil(days.length / 7), dot = Math.max(8, Math.min(22, Math.floor((936 - (weeks - 1) * 5) / weeks)));
   const dots = `<div class="dots" style="--d:${dot}px">${days.map((v, i) => `<u class="${v >= topLevel && v > 0 ? 'top' : v > 0 ? 'on' : ''}" style="--c:${Math.floor(i / 7)}"></u>`).join('')}</div>`;
   const pips = Math.min(P.peakParallel || 0, 48), pipW = Math.max(8, Math.min(22, Math.floor((936 - (pips - 1) * 10) / Math.max(pips, 1))));
   const maxH = Math.max(1, ...H.hours);
-  const RING = 2 * Math.PI * 250;
   const parts = [['Volume', S.volume], ['Consistency', S.consistency], ['Autonomy', S.autonomy], ['Range', S.range]];
   const SLIDES = [{ cls: 'cover', html: `<div class="art">${objects}</div>${a(6, 't', 'Claude Wrapped')}<button class="pill k a" style="--i:8;margin-top:64px" type="button"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M3 2.5l25 14.5L3 31.5z" fill="#fff"/></svg>Play</button>${a(9, 'cap', 'unofficial', 'margin-top:26px;font-size:30px')}` }];
-  if (hasPower) SLIDES.push({ html: `${a(0, 'h', 'You went through')}${a(1, 'big', counted(tokensText))}${a(2, 'unit', 'tokens')}${a(3, 'cap', E ? `${compact(round2(E.tokens / Math.max(D.daily.length, 1)))} a day on average` : `Measured on ${logDays} days of logs`)}` });
+  if (hasPower) SLIDES.push({ html: `${a(0, 'h', 'You went through')}${a(1, 'big', counted(tokensText))}${a(2, 'unit', 'tokens')}${a(3, 'cap', E ? `${compact(round2(E.tokens / Math.max(D.days.a.length, 1)))} a day on average` : `Measured on ${logDays} days of logs`)}` });
   else SLIDES.push({ html: `${a(0, 'h', 'You sent')}${a(1, 'big', count(H.prompts))}${a(2, 'unit', 'prompts')}${a(3, 'cap', `Over ${int(H.activeDays)} active days`)}` });
   if (top5.length >= 3) SLIDES.push({ html: `${a(0, 'h', 'Your biggest months')}${list(top5.map((m, i) => [i + 1, MONTHS[+m.ym.slice(5) - 1], monthText(m.v), m.v / maxM]))}${a(7, 'cap', C.monthsUnit !== 'tokens' ? 'Prompts sent each month' : E ? 'Tokens, month by month' : 'Tokens on the days that still have logs', 'font-size:32px;margin-top:70px')}` });
   if (G) SLIDES.push({ html: `${a(0, 'h', 'Together you shipped')}${a(1, 'big', count(G.commits), 'font-size:330px')}${a(2, 'unit', 'commits with Claude')}${dots}${a(4, 'cap', G.repos > 1 ? `Across ${int(G.repos)} repositories` : 'One dot per day')}` });
   else SLIDES.push({ html: `${a(0, 'h', 'You showed up on')}${a(1, 'big', count(H.activeDays))}${a(2, 'unit', 'days')}${dots}${a(4, 'cap', 'One dot per day')}` });
   if (hoursN >= 1) SLIDES.push({ html: `${a(0, 'h', 'Your agents worked')}${a(1, 'big', count(hoursN, 'h'))}${pips >= 2 ? `<div class="pips">${Array.from({ length: pips }, (_, i) => `<u style="width:${pipW}px;--c:${i}"></u>`).join('')}</div>${a(3, 'cap', `Up to ${P.peakParallel} of them at once`)}` : a(3, 'cap', `Across ${int(P.sessions)} sessions`)}` });
   SLIDES.push({ html: `${a(0, 'h', 'Your rush hour')}${a(1, 'big', peak12, 'font-size:320px')}<div class="tall">${H.hours.map((v, i) => `<u class="${i === peakH ? 'top' : v ? '' : 'off'}" style="height:${Math.max(6, Math.round((v / maxH) * 100))}%;--c:${i}"></u>`).join('')}</div><div class="axis"><span>midnight</span><span>noon</span><span>11 pm</span></div>${a(3, 'cap', `Longest streak: ${H.longestStreak} days in a row`)}` });
-  SLIDES.push({ html: `${a(0, 'h', 'That makes you')}${a(1, 'name', title.split(' ').map((w) => `<span>${w}</span>`).join(' '))}${a(3, 'cap', line, 'font-size:44px;color:var(--ink);font-weight:600;margin-top:64px')}` });
-  SLIDES.push({ html: `${a(0, 'h', 'Your score')}<div class="ring a" style="--i:1"><svg viewBox="0 0 560 560"><circle cx="280" cy="280" r="250" stroke="rgba(11,11,13,.14)"/><circle class="v" cx="280" cy="280" r="250" transform="rotate(-90 280 280)" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-to="${(RING * (1 - S.overall / 100)).toFixed(1)}"/></svg><div><b>${count(S.overall)}</b><span>out of 100</span></div></div>${list(parts.map(([name, v]) => ['', name, v, v / 100]), true)}` });
+  SLIDES.push({ html: `${a(0, 'h', 'Your four stats')}${list(parts.map(([name, v]) => ['', name, v, v / 100]), true)}${a(6, 'cap', 'Each one is out of 100')}` });
+  SLIDES.push({ cls: 'reveal', html: `${a(0, 'h', 'That makes you')}<div class="badge a" style="--i:1">${badge()}</div>${a(2, 'name', title.split(' ').map((w) => `<span>${w}</span>`).join(' '))}${a(3, 'unit', `Rank ${level + 1} of ${RANKS.length} · ${level + 1 < RANKS.length ? `${RANKS[level + 1][1] - S.overall} ${RANKS[level + 1][1] - S.overall === 1 ? 'point' : 'points'} from ${RANKS[level + 1][0]}` : 'The highest rank there is'}`)}${a(4, 'cap', line, 'font-size:40px;color:var(--ink);font-weight:600;margin-top:44px')}` });
   SLIDES.push({ cls: 'end', html: `${a(0, 'h', `Your ${year}, wrapped`, 'font-size:50px')}<div class="a" style="--i:1" id="endcard"></div><div class="btns a" style="--i:3"><button class="pill k" type="button" id="save-card">Save image</button><button class="pill w" type="button" id="again">Replay</button></div>` });
   const LAST = SLIDES.length - 1;
   const DUR = 4200; // how long each screen stays before the next one comes
@@ -336,8 +450,6 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
     on.querySelectorAll('.big,.name').forEach((el) => { el.style.fontSize = ''; el.querySelectorAll('[data-count]').forEach((c) => { c.textContent = shown(c, c.dataset.count); }); let px = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > 936 && px > 60) { px -= 6; el.style.fontSize = `${px}px`; } });
     if (STILL) on.querySelectorAll('[data-count]').forEach((c) => { c.textContent = shown(c, c.dataset.count); });
     else on.querySelectorAll('[data-count]').forEach((el) => { const to = +el.dataset.count, start = performance.now(), f = (now) => { const p = Math.min(1, (now - start - 300) / 1300), e = p <= 0 ? 0 : 1 - 2 ** (-10 * p); el.textContent = shown(el, p >= 1 ? to : to * e); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    document.querySelectorAll('.ring .v').forEach((c) => { c.style.transition = 'none'; c.setAttribute('stroke-dashoffset', c.getAttribute('stroke-dasharray')); });
-    on.querySelectorAll('.ring .v').forEach((c) => { if (STILL) return c.setAttribute('stroke-dashoffset', c.dataset.to); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = ''; c.setAttribute('stroke-dashoffset', c.dataset.to); })); });
     t0 = performance.now(); bars.querySelectorAll('b').forEach((b, k) => { b.style.width = k < at - 1 ? '100%' : '0'; });
   }
   function tick(now) { if (started && at > 0 && at < LAST) { const p = (now - t0) / DUR, b = bars.querySelectorAll('b')[at - 1]; if (b) b.style.width = `${Math.min(100, p * 100)}%`; if (p >= 1) show(at + 1); } else if (at === LAST) { const b = bars.querySelectorAll('b')[at - 1]; if (b) b.style.width = '100%'; } requestAnimationFrame(tick); }
@@ -404,7 +516,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   const words = () => {
     const brag = E ? `${tokensText} tokens this year` : hasPower ? `${tokensText} tokens in ${logDays} days` : `${int(H.prompts)} prompts`;
     const brag2 = G ? `${int(G.commits)} commits with Claude` : `a ${H.longestStreak}-day streak`;
-    return `My Claude Wrapped: ${C.title}. Score ${S.overall}/100, ${brag}, ${brag2}.\n\nGet yours: ${C.command}`;
+    return `My Claude Wrapped: ${rankName}, rank ${level + 1} of ${RANKS.length}. ${brag[0].toUpperCase()}${brag.slice(1)}, ${brag2}.\n\nGet yours: ${C.command}`;
   };
   const q = encodeURIComponent;
   const NETS = [
@@ -438,7 +550,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
   };
 
   // a link: one upload for the card as it looks now, reused by every network
-  const SITE = C.site ? String(C.site).replace(/\/+$/, '') : '';
+  const SITE = HOSTED ? location.origin + location.pathname.replace(/\/play(\.html)?\/?$/, '') : C.site ? String(C.site).replace(/\/+$/, '') : ''; // the site's own page shares on the site
   const HOST = SITE.replace(/^https?:\/\//, '');
   let made = null;
   const makeLink = async () => {
@@ -446,7 +558,7 @@ body.sharing #panel{display:flex;animation:rise 420ms var(--ease) both}
     const fd = new FormData();
     fd.append('wide', await toBlob({ format: 'wide', scale: 1, type: 'image/jpeg', quality: 0.82 }), 'wide.jpg');
     fd.append('post', await toBlob({ format: 'post', scale: 1, type: 'image/jpeg', quality: 0.84 }), 'post.jpg');
-    fd.append('title', C.title); fd.append('line', C.line); fd.append('who', C.handle || C.name); fd.append('year', String(year));
+    fd.append('title', rankName); fd.append('line', C.line); fd.append('who', C.handle || C.name); fd.append('year', String(year));
     const r = await fetch(`${SITE}/api/cards`, { method: 'POST', body: fd });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.url) throw new Error(j.error || 'The link could not be made.');

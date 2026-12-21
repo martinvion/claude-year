@@ -4,6 +4,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "claude-year-site",
   "main": "src/worker.js",
+  // the recap player (public/claude-year/play.html) is built from the page the command uses
+  "build": { "command": "node build.mjs" },
   "compatibility_date": "2026-12-01",
   // the sample card and the preview image of the home page (public/claude-year/); anything not found here goes to the worker
   "assets": { "directory": "./public" },

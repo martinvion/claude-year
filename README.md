@@ -1,9 +1,9 @@
 # Claude Wrapped
 
-Your year with Claude Code, played back and put on a share card: tokens, commits made with Claude, agent hours,
-retail cost, a score, a profile and one sentence. Unofficial. Your logs and your numbers stay on your computer. Two things can leave
-it: an empty ping when the command runs, so runs can be counted, and the card image when you share it with a
-link.
+Your year with Claude Code, played back and put on a share card: a rank and its badge, tokens, commits made with
+Claude, agent hours, retail cost and one sentence. Unofficial. Your logs and your numbers stay on your computer.
+Two things can leave it: an empty ping when the command runs, so runs can be counted, and the card image when you
+share it with a link.
 
 <p>
   <img src="https://raw.githubusercontent.com/martinvion/claude-year/main/docs/card.jpg" width="25%" alt="A Claude Wrapped card, post shape">
@@ -19,12 +19,16 @@ Sample cards, made-up numbers. More at [martuno.xyz/claude-year](https://martuno
 npx claude-year
 ```
 
-That is the whole thing. A few seconds later a page opens. Press Play and it plays your year in a few short
-screens: your tokens, your biggest months, the commits you made with
-Claude, the hours your agents worked, your rush hour, your profile and your score. The last screen is your card.
-Beside it you choose which figure leads (your tokens or your score) and click a network. X, LinkedIn, Facebook,
-WhatsApp and Slack get a link that shows the card by itself; Instagram gets a story image saved to your
-downloads. The page is a file on your computer.
+That is the whole thing. A few seconds later it shows your numbers and waits for Enter, then your recap opens in
+your browser at [martuno.xyz/claude-year/play](https://martuno.xyz/claude-year). It plays your year in a few short
+screens: your tokens, your biggest months, the commits you made with Claude, the hours your agents worked, your
+rush hour, your four stats and your rank. The last screen is your card. Beside it you choose what leads (your rank
+or your tokens) and click a network. X, LinkedIn, Facebook, WhatsApp and Slack get a link that shows the card by
+itself; Instagram gets a story image saved to your downloads.
+
+The page comes from the site, but your numbers are not sent to it: they travel in the part of the address after
+`#`, which a browser never transmits, and the page removes them from the address bar once it has read them. Offline,
+or with `--local`, the same page opens from a file in `~/Downloads`.
 
 No network takes an image from a share button, which is why most of them get a link. To make it, the card image is
 uploaded to [martuno.xyz/claude-year](https://martuno.xyz/claude-year); the page says so next to the buttons. What
@@ -37,8 +41,8 @@ The 4:5 card (2160 × 2700 PNG) is also written to `~/Downloads` and, on macOS, 
 (`--no-open` skips the page and the clipboard). Needs Node 18 or later, and Chrome, Edge or Brave to draw the
 image. Built and tested on macOS; Linux and Windows are untested.
 
-From the command line: `--layout score` to lead with the score, `--format story` or `--format wide` for another
-shape of the image written to `~/Downloads`, `--handle @you` to sign it.
+From the command line: `--layout tokens` to lead with the tokens instead of the rank, `--format story` or
+`--format wide` for another shape of the image written to `~/Downloads`, `--handle @you` to sign it.
 
 ## With Claude Code, as a skill
 
@@ -84,10 +88,12 @@ The card shows them like any other figure; the command line prints what was meas
 - `skills/claude-wrapped/scripts/wrapped.mjs`: stats and rendering, no dependency
 - `skills/claude-wrapped/assets/card.html`: the page: the animation, the card in its three shapes, the share buttons
 - `skills/claude-wrapped/assets/fonts/`: Inter, JetBrains Mono (SIL OFL 1.1)
-- `site/`: the home page and the share links at martuno.xyz/claude-year (a Cloudflare Worker). Not part of the npm package
+- `site/`: the home page, the page that plays the recap and the share links at martuno.xyz/claude-year (a
+  Cloudflare Worker). Not part of the npm package
 
 ## Not affiliated
 
-An independent project, not made or endorsed by Anthropic. The score is the card's own scale, not a ranking.
+An independent project, not made or endorsed by Anthropic. The rank comes from the card's own score: six steps,
+from Prompt Rookie to Final Boss. It is not a ranking against other people.
 
 MIT licence. Fonts under the SIL Open Font License 1.1.

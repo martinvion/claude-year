@@ -158,12 +158,12 @@ function home(origin) {
   return shell({
     index: true, foot: false, url: `${origin}${BASE}`, image: `${origin}${BASE}/og.jpg`,
     title: 'Claude Wrapped: your year with Claude Code',
-    description: 'One command plays your year with Claude Code back and ends on a card to share: tokens, commits made with Claude, agent hours, a score. Computed on your computer. Unofficial.',
+    description: 'One command plays your year with Claude Code back and ends on a card to share: your rank, tokens, commits made with Claude, agent hours. Computed on your computer. Unofficial.',
     body: `<main class="home"><div class="hero"><section>
 <h1>Your year with Claude Code, wrapped.</h1>
-<p class="lead">One command plays your year back: your tokens, the commits you made with Claude, the hours your agents worked, your score. It ends on a card you can share.</p>
+<p class="lead">One command plays your year back: your tokens, the commits you made with Claude, the hours your agents worked, your rank. It ends on a card you can share.</p>
 ${COPY}
-</section><figure><img class="shot" src="${BASE}/card.jpg" width="1080" height="1350" alt="A sample Claude Wrapped card: the year in four objects, a large token count, the profile and a line of four figures"></figure></div></main>`,
+</section><figure><img class="shot" src="${BASE}/card.jpg" width="1080" height="1350" alt="A sample Claude Wrapped card: the year in four objects, a rank badge and a line of four figures"></figure></div></main>`,
   });
 }
 

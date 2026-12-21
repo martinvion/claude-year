@@ -16,23 +16,23 @@ A script in this skill reads what is already on this computer (the Claude Code l
 
 2. **Write the card text to a file.** Create `card.json` next to the stats file: `{"line": "..."}`
    - `line` is yours to write: one or two short sentences in English, 100 characters at most, built from two or three numbers of the summary and saying something about how this person works. For a summary with `median_prompt_words: 4`, `longest_run_minutes: 190` and `night_share_pct: 41`: `Four words, then three hours of silence. Mostly after midnight.` Write a new one from this person's numbers; every number in it is in the summary.
-   - Add `"name"`, `"handle"` or `"title"` only when the person gave them. Otherwise the card uses the first name from git (or the computer's user name) and the profile from the summary, `archetype.name`. `title` (24 characters at most) replaces that profile name.
+   - Add `"name"`, `"handle"` or `"title"` only when the person gave them. Otherwise the card uses the first name from git (or the computer's user name) and the rank from the summary (`rank`: one of six, from Prompt Rookie to Final Boss, set by the score). `title` (24 characters at most) replaces the rank's name on the card.
 
    The file is how the text reaches the card intact: a `$` or a quote typed on a command line gets eaten by the shell. Without `line`, the card shows `archetype.line`, a sentence the script builds from the numbers.
 
 3. **Render.** `node W render --stats <stats_file> --card <card.json> --open`
-   Writes `claude-wrapped.png` (the card, 2160 × 2700) and `claude-wrapped.html` (the page) into `~/Downloads` (`--out <dir>` to change), replacing any earlier ones. `--open` opens the page in the browser: the person presses Play, watches their year in a few screens, and lands on the card. Beside it they can put the score first instead of the tokens and click a network. From the command line, `--layout tokens|score` sets which figure leads and `--format post|story|wide` the shape of the PNG (the files are then named `claude-wrapped-story` or `claude-wrapped-wide`).
+   Writes `claude-wrapped.png` (the card, 2160 × 2700) and `claude-wrapped.html` (the page) into `~/Downloads` (`--out <dir>` to change), replacing any earlier ones. `--open` opens the recap in the browser: on martuno.xyz/claude-year/play when the site answers, with the numbers in the part of the address after `#` (never sent to the site), and from the file otherwise or with `--local`. The person presses Play, watches their year in a few screens, and lands on the card. Beside it they can put the tokens first instead of the rank and click a network. From the command line, `--layout rank|tokens` sets what leads and `--format post|story|wide` the shape of the PNG (the files are then named `claude-wrapped-story` or `claude-wrapped-wide`).
 
 4. **Hand over.** Your reply has four parts, in this order:
    - the path of the PNG;
    - what the card covers, in one line: the period on record, and how many days of logs the token and cost figures count;
    - if `year_estimate` is not `none`: tell the person that the tokens, cost and agent hours on the card are estimates for the whole period, and give the measured figures next to them. The card itself shows them without a mark;
    - the tokens, the retail cost and one more number of your choice;
-   - a caption ready to post: English, first person, under 240 characters, the profile name and two numbers that stand on their own (prompts, commits, agents at once, streak).
+   - a caption ready to post: English, first person, under 240 characters, the rank and two numbers that stand on their own (prompts, commits, agents at once, streak).
 
 ## What is on the card
 
-At the top, "Claude Wrapped" and the handle (the first name when there is none). The year drawn as four objects. One large figure: the tokens, or the score when the person asked for it first. The profile as a headline. Under it, a line of four figures: the score (or the tokens), then commits made with Claude, agent hours and retail cost when the logs have them, and otherwise prompts, the longest streak and active days. At the bottom, the command. The story shape also carries your sentence; on the other shapes it appears in the animation, on the profile screen.
+At the top, "Claude Wrapped" and the handle (the first name when there is none). The year drawn as four objects. Then what leads: the rank, with its badge and "rank N of 6", or the tokens when the person asked for them first. Under it, a line of four figures: tokens, commits made with Claude, agent hours and retail cost when the logs have them, and otherwise prompts, the longest streak and active days. At the bottom, the command. The story shape also carries your sentence; on the other shapes it appears in the animation, on the rank screen.
 
 The card is made to be posted in public, so that is the whole list: project names, file paths and prompt text stay on this computer, and out of the caption too. Model names are fine. The `.html` holds the same figures and the daily counts the animation is drawn from, no names, paths or text.
 
@@ -52,7 +52,7 @@ The card itself no longer prints "unofficial"; the page, the command line and th
 | `agent_hours`, `clock_hours` | Time agents spent working, added across agents; and the hours during which at least one was working |
 | `parallel_agents_peak` | The most agents working at the same moment |
 | `longest_run_minutes` | The longest stretch of work on a single prompt |
-| `score` | The card's own 0 to 100 scale, from rules in the script. No ranking against other people exists |
+| `score`, `rank` | The card's own 0 to 100 scale, from rules in the script, and the rank it gives (six steps). No ranking against other people exists |
 
 ## Getting a fuller year
 

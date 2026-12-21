@@ -1,6 +1,6 @@
 {
   "name": "claude-year",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Your year with Claude Code, played back and put on a share card. One command, computed on your computer. Unofficial.",
   "type": "module",
   "bin": {

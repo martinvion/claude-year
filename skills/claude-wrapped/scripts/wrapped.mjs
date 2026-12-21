@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Claude Wrapped: reads your local Claude Code logs, computes your stats, and makes a page that plays your year
-// (a short animation) and ends on a share card. Your logs and your numbers stay on this computer.
-// The one thing sent is an empty ping per run, so runs can be counted (--no-ping turns it off). No dependency. Node 18+.
+// (a short animation) and ends on a share card. Your logs and your numbers stay on this computer: the page is
+// served by the site, and the numbers reach it in the part of the address after "#", which is never sent anywhere
+// (--local opens a file instead). The one thing sent is an empty ping per run, so runs can be counted (--no-ping
+// turns it off). No dependency. Node 18+.
 //
 //   node wrapped.mjs stats  [--year 2026 | --days 30 | --since 2026-01-01] [--out stats.json]
 //                           [--repos DIR] [--no-git] [--config-dir DIR[,DIR2]]
-//   node wrapped.mjs render --stats stats.json [--layout tokens|score] [--format post|story|wide] [--name Martin]
+//   node wrapped.mjs render --stats stats.json [--layout rank|tokens] [--format post|story|wide] [--name Martin]
 //                           [--card card.json] [--handle @you] [--line 'one sentence'] [--title 'The Conductor'] [--out DIR] [--open]
 //   node wrapped.mjs        (stats, then render, in one go)
 
@@ -20,6 +22,9 @@ const SKILL_DIR = path.resolve(HERE, '..');
 const FORMATS = { post: [1080, 1350], story: [1080, 1920], wide: [1600, 900] }; // shapes of the card, in CSS pixels (images are twice that)
 const COMMAND = 'npx claude-year'; // printed on every card: it is how the next person gets theirs. Must match "name" in package.json
 const SITE = process.env.CLAUDE_YEAR_SITE ?? 'https://martuno.xyz/claude-year'; // where a card goes when its owner asks for a share link ("" turns links off)
+// The six ranks, from the score. The page has the same list.
+const RANKS = [['Prompt Rookie', 0], ['Vibe Coder', 35], ['Prompt Master', 50], ['Agent Wrangler', 65], ['AI Native', 80], ['Final Boss', 92]];
+const rankOf = (score) => { const level = RANKS.reduce((k, r, i) => (score >= r[1] ? i : k), 0); return { level, name: RANKS[level][0], of: `${level + 1} of ${RANKS.length}` }; };
 const IDLE_MS = (Number(process.env.CW_IDLE_MIN) || 5) * 60 * 1000; // you came back within 5 minutes: same stretch of work
 const WORK_GAP_MS = (Number(process.env.CW_WORK_MIN) || 15) * 60 * 1000; // an agent can be silent this long (a build, a long answer) and still be working
 
@@ -644,9 +649,9 @@ function render(stats, args) {
   }
   if (args.line && String(args.line).length > 100) throw new Error(`the line is ${String(args.line).length} characters; the card holds 100. Shorten it.`);
   if (args.title && String(args.title).length > 24) throw new Error(`the title is ${String(args.title).length} characters; the card holds 24. Shorten it.`);
-  // which figure leads on the card (--layout tokens|score) and the shape of the image (--format post|story|wide)
-  const layout = String(args.layout || 'tokens');
-  if (!['tokens', 'score'].includes(layout)) throw new Error(`Unknown layout "${layout}". Pick tokens or score.`);
+  // what leads on the card (--layout rank|tokens) and the shape of the image (--format post|story|wide)
+  const layout = String(args.layout || 'rank') === 'score' ? 'rank' : String(args.layout || 'rank');
+  if (!['rank', 'tokens'].includes(layout)) throw new Error(`Unknown layout "${layout}". Pick rank or tokens.`);
   const format = String(args.format || 'post');
   if (!FORMATS[format]) throw new Error(`Unknown format "${format}". Pick one of: ${Object.keys(FORMATS).join(', ')}.`);
   const browser = args['no-png'] ? null : findBrowser();
@@ -654,18 +659,29 @@ function render(stats, args) {
   const card = {
     name: String(args.name || defaultName()),
     handle: args.handle ? String(args.handle) : '',
-    title: String(args.title || stats.archetype.name),
+    title: args.title ? String(args.title) : '', // empty: the page shows the rank
     line: String(args.line || stats.archetype.line || stats.archetype.blurb),
     command: COMMAND, layout, format, site: SITE,
     ...monthly(stats),
   };
-  const slim = { ...stats, meta: undefined, power: { ...stats.power, tools: undefined, tokenSplit: undefined },
-    daily: stats.daily.map((d) => ({ date: d.date, prompts: d.prompts, commits: d.commits || 0, tokens: d.tokens > 0 ? 1 : 0, a: d.a })) };
-  const data = JSON.stringify({ ...slim, card }).replace(/</g, '\\u003c');
+  // What the page needs and nothing more: a few figures, and one character per day for how busy it was.
+  const h = stats.habits, p = stats.power, e = stats.estimate, g = stats.git;
+  const busy = (a) => (a > 0 ? Math.max(1, Math.min(35, Math.round((a / 1.25) * 35))) : 0).toString(36);
+  const view = {
+    v: 1, card,
+    habits: { to: h.to, prompts: h.prompts, activeDays: h.activeDays, longestStreak: h.longestStreak, hours: h.hours },
+    power: { tokens: p.tokens, loggedDays: p.loggedDays, days: p.days, agentHours: Math.round(p.agentHours * 10) / 10, costUSD: Math.round(p.costUSD), peakParallel: p.peakParallel, sessions: p.sessions },
+    score: stats.score, window: { year: stats.window?.year || 0, label: stats.window?.label || '' },
+    estimate: e ? { tokens: e.tokens, agentHours: e.agentHours, costUSD: e.costUSD } : null,
+    git: g ? { commits: g.commits, repos: g.repos } : null,
+    days: { from: stats.daily[0].date, a: stats.daily.map((d) => busy(d.a || 0)).join('') },
+  };
+  const data = JSON.stringify(view).replace(/</g, '\\u003c');
   const html = template.replace('/*__FONTS__*/', () => fontCss()).replace('"__DATA__"', () => data);
   const base = path.join(outDir, `claude-wrapped${format === 'post' ? '' : `-${format}`}`);
   fs.writeFileSync(`${base}.html`, html);
-  const res = { html: `${base}.html`, png: null };
+  // the same page on the site, with the numbers in the part of the address that is never sent
+  const res = { html: `${base}.html`, png: null, link: SITE ? `${SITE.replace(/\/+$/, '')}/play#d=${Buffer.from(JSON.stringify(view)).toString('base64url')}` : null };
   if (browser) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-wrapped-'));
     const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
@@ -674,18 +690,37 @@ function render(stats, args) {
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* leave it */ }
     if (r.status === 0 && fs.existsSync(`${base}.png`)) res.png = `${base}.png`;
   }
-  if (args.open) {
-    // Open the page: it plays the year, then offers the card in its shapes. Prefer the browser that drew the image,
-    // since it is the one known to be able to export from the page.
-    const page = res.html;
-    const app = browser && process.platform === 'darwin' ? (browser.match(/^(.*?\.app)\//) || [])[1] : null;
-    if (app) spawnSync('open', ['-a', app, page], { stdio: 'ignore' });
-    else if (process.platform === 'darwin') spawnSync('open', [page], { stdio: 'ignore' });
-    else if (browser) spawn(browser, [pathToFileURL(page).href], { stdio: 'ignore', detached: true }).unref();
-    else if (process.platform === 'win32') spawnSync('cmd', ['/c', 'start', '', page], { stdio: 'ignore' });
-    else spawnSync('xdg-open', [page], { stdio: 'ignore' });
-  }
   return { browser: browser || null, results: [res] };
+}
+
+// ───────────────────────────── opening the recap ─────────────────────────────
+
+// The bundle id of the browser that opens https links on this Mac. A .html file may belong to an editor; this does not.
+function defaultBrowserMac() {
+  try {
+    const plist = path.join(os.homedir(), 'Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist');
+    const list = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', plist], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).LSHandlers || [];
+    return (list.find((x) => x.LSHandlerURLScheme === 'https' && x.LSHandlerRoleAll) || {}).LSHandlerRoleAll || 'com.apple.Safari';
+  } catch { return 'com.apple.Safari'; }
+}
+
+function openTarget(target, browser) {
+  const web = /^https?:/.test(target), run = (cmd, a) => spawnSync(cmd, a, { stdio: 'ignore' }).status === 0;
+  if (process.platform === 'darwin') {
+    if (web) return run('open', [target]);
+    // a file: the browser that drew the image if there is one (it can export from the page), else the default browser
+    const app = browser ? (browser.match(/^(.*?\.app)\//) || [])[1] : null;
+    return (app && run('open', ['-a', app, target])) || run('open', ['-b', defaultBrowserMac(), target]) || run('open', [target]);
+  }
+  if (process.platform === 'win32') return run('cmd', ['/c', 'start', '', target]);
+  if (!web && browser) { spawn(browser, [pathToFileURL(target).href], { stdio: 'ignore', detached: true }).unref(); return true; }
+  return run('xdg-open', [target]);
+}
+
+// The page on the site when it answers, the file otherwise (offline, --local, or links turned off).
+async function recapTarget(res, args) {
+  if (args.local || !res.link) return res.html;
+  try { const r = await fetch(res.link.split('#')[0], { method: 'HEAD', signal: AbortSignal.timeout(1500) }); return r.ok ? res.link : res.html; } catch { return res.html; }
 }
 
 // ───────────────────────────── the ping ─────────────────────────────
@@ -717,14 +752,14 @@ async function runAll(args) {
   const firstRun = !ranBefore(args);
   const stats = computeStats(args);
   fs.writeFileSync(STATS_TMP, JSON.stringify(stats));
-  const r = render(stats, { ...args, open: !args['no-open'] });
+  const r = render(stats, args);
   const first = r.results[0];
   const h = stats.habits, p = stats.power, g = stats.git;
   let copied = false;
   if (first.png && process.platform === 'darwin' && !args['no-open']) {
     copied = spawnSync('osascript', ['-e', `set the clipboard to (read (POSIX file ${JSON.stringify(first.png)}) as «class PNGf»)`], { stdio: 'ignore', timeout: 10000 }).status === 0;
   }
-  const title = String(args.title || stats.archetype.name);
+  const rank = rankOf(stats.score.overall), title = String(args.title || rank.name);
   const line = String(args.line || stats.archetype.line || stats.archetype.blurb);
   const facts = [];
   const e = stats.estimate;
@@ -735,22 +770,32 @@ async function runAll(args) {
   if (p.agentHours >= 1) facts.push(`${int(p.agentHours)}h of agent work`);
   const brag = e ? `${compact(round2(e.tokens))} tokens this year` : p.tokens ? `${compact(p.tokens)} tokens in ${p.loggedDays} days` : `${int(h.prompts)} prompts`;
   const brag2 = g ? `${int(g.commits)} commits with Claude` : `${h.longestStreak}-day streak`;
-  const post = `My Claude Wrapped: ${title}. Score ${stats.score.overall}/100, ${brag}, ${brag2}.\n\nGet yours: ${COMMAND}`; // same words as the share page
+  const post = `My Claude Wrapped: ${title}, rank ${rank.of}. ${brag[0].toUpperCase()}${brag.slice(1)}, ${brag2}.\n\nGet yours: ${COMMAND}`; // same words as the share page
 
   say();
-  say(`  ${b(title)}   ${dim(`score ${stats.score.overall}/100 · ${h.from} to ${h.to}`)}`);
+  say(`  ${b(title)}   ${dim(`rank ${rank.of} · ${h.from} to ${h.to}`)}`);
   say(`  ${line}`);
   say();
   for (let i = 0; i < facts.length; i += 2) say(`  ${facts.slice(i, i + 2).join('   ·   ')}`);
   say();
   if (first.png) say(`  ${b('Card')}   ${home(first.png)}${copied ? dim('   copied, paste it into your post') : ''}`);
-  else say(`  ${b('Card')}   ${home(first.html)}\n         ${dim('No Chrome, Edge or Brave found: open this page and press "Save" on its last screen.')}`);
+  else say(`  ${b('Card')}   ${dim('No Chrome, Edge or Brave found, so no image file was made: use "Save image" on the last screen.')}`);
   say(`  ${b('Post')}   https://x.com/intent/post?text=${encodeURIComponent(post)}`);
   if (e) say(`  ${b('Year')}   ${dim(`Claude Code deletes session logs after about a month, so tokens were measured on ${e.measuredDays} days: ${compact(e.tokensPerUnit)} tokens per ${e.unit}. Your ${int(e.unitsEstimated)} ${e.unit}s on days without logs are counted at that rate. --no-estimate shows measured figures only.`)}`);
-  if (!args['no-open']) say(`  ${b('Page')}   ${dim('It just opened: press Play to watch your year, then share the card from the last screen.')}`);
+  // no estimate: say why, and what would make one possible
+  if (!e && p.tokens) say(`  ${b('Year')}   ${dim(g ? `Tokens are counted on the ${p.loggedDays} days that still have logs. There was nothing on the other days to extend them from.` : `Tokens are counted on the ${p.loggedDays} days that still have logs. To reach back over the year, the command needs your commits made with Claude (the ones with a "Co-Authored-By: Claude" line) and found none: point it at your repositories with --repos <folder>.`)}`);
   if (pings(args)) say(`  ${b('Count')}  ${dim(`One empty ping goes to ${SITE.replace(/^https?:\/\//, '').split('/')[0]} so runs can be counted. No data about you. --no-ping turns it off.`)}`);
-  say();
   await ping(args, firstRun);
+  if (args['no-open']) { say(`  ${b('Page')}   ${home(first.html)}`); say(); return; }
+  const target = await recapTarget(first, args), web = target !== first.html;
+  say(`  ${b('Recap')}  ${web ? `${target.split('#')[0].replace(/^https?:\/\//, '')}   ${dim('your numbers ride in the address after #, which is never sent')}` : home(first.html)}`);
+  say();
+  if (process.stdin.isTTY && tty) {
+    process.stdout.write(`  ${b('Press Enter')} to watch your year `);
+    await new Promise((done) => { process.stdin.resume(); process.stdin.once('data', () => { process.stdin.pause(); done(); }); });
+  }
+  if (!openTarget(target, r.browser)) say(`  Could not open it. Open this yourself: ${web ? target : pathToFileURL(first.html).href}`);
+  say();
 }
 
 // ───────────────────────────── main ─────────────────────────────
@@ -772,7 +817,7 @@ function summary(s) {
     interrupts: p.interrupts, claude_said_you_are_right: p.absolutelyRight,
     top_models: p.models.slice(0, 3).map((m) => `${m.label} ${Math.round(m.share * 100)}%`),
     top_tools: p.tools.slice(0, 5).map((t) => `${t.name} ${t.count}`),
-    score: s.score, archetype: s.archetype,
+    rank: `${rankOf(s.score.overall).name} (rank ${rankOf(s.score.overall).of}, from the score)`, score: s.score, archetype: s.archetype,
     read: `${s.meta.files} files, ${s.meta.gigabytes} GB in ${s.meta.seconds}s`,
   };
 }
@@ -781,7 +826,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0] || 'all';
   if (args.help || cmd === 'help') {
-    console.log('Usage:\n  ' + COMMAND + ' [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--repos DIR] [--no-estimate] [--no-open] [--no-ping]\n\nFor scripts and the Claude Code skill:\n  node wrapped.mjs stats  [--year 2026 | --days 30 | --since YYYY-MM-DD] [--out stats.json]\n  node wrapped.mjs render --stats stats.json [--layout tokens|score] [--format post|story|wide] [--name N] [--handle @h] [--title T] [--line L] [--out DIR] [--open]\n  node wrapped.mjs        both steps\nThe page and the card image are written to ~/Downloads unless --out says otherwise. The page plays your year, then lets you pick which figure leads and the shape of the card, and share it.');
+    console.log('Usage:\n  ' + COMMAND + ' [--layout rank|tokens] [--format post|story|wide] [--name N] [--handle @h] [--repos DIR] [--no-estimate] [--no-open] [--local] [--no-ping]\n\nFor scripts and the Claude Code skill:\n  node wrapped.mjs stats  [--year 2026 | --days 30 | --since YYYY-MM-DD] [--out stats.json]\n  node wrapped.mjs render --stats stats.json [--layout rank|tokens] [--format post|story|wide] [--name N] [--handle @h] [--title T] [--line L] [--out DIR] [--open]\n  node wrapped.mjs        both steps\nThe page and the card image are written to ~/Downloads unless --out says otherwise. Your recap opens on the site, with your numbers in the part of the address that is never sent (--local opens the file instead). It plays your year, then lets you pick which figure leads and share the card.');
     return;
   }
   if (cmd === 'all' && !args.json) return runAll(args);
@@ -800,6 +845,7 @@ async function main() {
     delete args.out;
   }
   const r = render(stats, args);
+  if (args.open) openTarget(await recapTarget(r.results[0], args), r.browser);
   console.log(JSON.stringify(r, null, 2));
   if (!r.browser) console.log('No Chrome, Chromium, Edge or Brave found: open the .html file and use "Save" on its last screen.');
 }
