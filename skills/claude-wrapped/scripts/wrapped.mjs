@@ -28,6 +28,28 @@ const rankOf = (score) => { const level = RANKS.reduce((k, r, i) => (score >= r[
 const IDLE_MS = (Number(process.env.CW_IDLE_MIN) || 5) * 60 * 1000; // you came back within 5 minutes: same stretch of work
 const WORK_GAP_MS = (Number(process.env.CW_WORK_MIN) || 15) * 60 * 1000; // an agent can be silent this long (a build, a long answer) and still be working
 
+// ───────────────────────────── progress ─────────────────────────────
+// One line that says what is being done, rewritten in place. Only the one-command run turns it on, and only on a
+// terminal. Reading the logs keeps the process busy, so that step moves with each file read; steps that wait on
+// something else (the browser drawing the card) spin on a timer.
+let progress = null;
+function makeProgress() {
+  const frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+  let frame = 0, last = 0, label = '';
+  const draw = (text) => process.stdout.write(`\r\x1b[2K  ${frames[frame++ % frames.length]} ${text}`);
+  return {
+    step(name, done, total) {
+      const now = Date.now();
+      if (name === label && now - last < 60 && done !== total) return;
+      label = name; last = now;
+      const share = total ? Math.min(1, done / total) : 0;
+      draw(total ? `${name}  \x1b[2m${'█'.repeat(Math.round(share * 18)).padEnd(18, '░')}  ${Math.round(share * 100)}%\x1b[0m` : name);
+    },
+    spin(name) { draw(name); const timer = setInterval(() => draw(name), 80); return () => clearInterval(timer); },
+    clear() { process.stdout.write('\r\x1b[2K'); },
+  };
+}
+
 // ───────────────────────────── arguments ─────────────────────────────
 
 function parseArgs(argv) {
@@ -195,7 +217,9 @@ function gitActivity(win, paths, reposDir) {
     try { for (const e of fs.readdirSync(base, { withFileTypes: true })) if (e.isDirectory()) candidates.add(path.join(base, e.name)); } catch { /* unreadable: skip */ }
   }
   const repos = new Map(); // shared .git folder -> one working path (worktrees of a repo count once)
+  let looked = 0;
   for (const p of candidates) {
+    if (progress) progress.step('Finding your repositories', ++looked, candidates.size);
     if (!p || !fs.existsSync(p)) continue;
     const c = run(p, ['rev-parse', '--git-common-dir']);
     if (!c) continue;
@@ -209,7 +233,9 @@ function gitActivity(win, paths, reposDir) {
   const since = new Date(win.from).toISOString(), until = new Date(win.to).toISOString();
   const seen = new Set(), times = [];
   let used = 0;
+  let read = 0;
   for (const p of repos.values()) {
+    if (progress) progress.step('Reading your commits made with Claude', ++read, repos.size);
     const out = run(p, ['log', '--all', '-i', '--grep=Co-Authored-By: Claude', `--since=${since}`, `--until=${until}`, '--format=%H %at %ae']);
     if (!out) continue;
     let any = false;
@@ -278,7 +304,10 @@ function computeStats(args) {
   for (const dir of dirs) {
     const root = path.join(dir, 'projects');
     if (!fs.existsSync(root)) continue;
-    for (const file of listTranscripts(root, win.from)) {
+    const list = listTranscripts(root, win.from);
+    for (let fi = 0; fi < list.length; fi++) {
+      const file = list[fi];
+      if (progress) progress.step('Reading your Claude Code logs', fi + 1, list.length);
       files++;
       try { bytes += fs.statSync(file).size; } catch { /* ignore */ }
       const isAgentFile = file.includes(`${path.sep}subagents${path.sep}`) || path.basename(file).startsWith('agent-');
@@ -639,7 +668,7 @@ function monthly(stats) {
   return { months: [...by].map(([ym, v]) => ({ ym, v: Math.round(v) })), monthsUnit: hasTokens ? 'tokens' : 'prompts' };
 }
 
-function render(stats, args) {
+async function render(stats, args) {
   const outDir = path.resolve(String(args.out || path.join(os.homedir(), 'Downloads')));
   fs.mkdirSync(outDir, { recursive: true });
   const template = fs.readFileSync(path.join(SKILL_DIR, 'assets', 'card.html'), 'utf8');
@@ -684,11 +713,18 @@ function render(stats, args) {
   const res = { html: `${base}.html`, png: null, link: SITE ? `${SITE.replace(/\/+$/, '')}/play#d=${Buffer.from(JSON.stringify(view)).toString('base64url')}` : null };
   if (browser) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-wrapped-'));
-    const r = spawnSync(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
-      `--user-data-dir=${profile}`, '--force-device-scale-factor=2', `--window-size=${FORMATS[format].join(',')}`, '--virtual-time-budget=3000',
-      `--screenshot=${base}.png`, `${pathToFileURL(`${base}.html`).href}#shot`], { stdio: 'ignore', timeout: 60000 });
+    const stop = progress ? progress.spin('Drawing your card') : null;
+    const status = await new Promise((done) => {
+      const child = spawn(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+        `--user-data-dir=${profile}`, '--force-device-scale-factor=2', `--window-size=${FORMATS[format].join(',')}`, '--virtual-time-budget=3000',
+        `--screenshot=${base}.png`, `${pathToFileURL(`${base}.html`).href}#shot`], { stdio: 'ignore' });
+      const timer = setTimeout(() => { child.kill(); done(1); }, 60000);
+      child.on('exit', (code) => { clearTimeout(timer); done(code); });
+      child.on('error', () => { clearTimeout(timer); done(1); });
+    });
+    if (stop) stop();
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* leave it */ }
-    if (r.status === 0 && fs.existsSync(`${base}.png`)) res.png = `${base}.png`;
+    if (status === 0 && fs.existsSync(`${base}.png`)) res.png = `${base}.png`;
   }
   return { browser: browser || null, results: [res] };
 }
@@ -750,9 +786,13 @@ async function runAll(args) {
   say();
   say(`  ${b('CLAUDE WRAPPED')}   ${dim('unofficial · reading your local logs, your numbers stay on this computer')}`);
   const firstRun = !ranBefore(args);
-  const stats = computeStats(args);
-  fs.writeFileSync(STATS_TMP, JSON.stringify(stats));
-  const r = render(stats, args);
+  if (tty) progress = makeProgress();
+  let stats, r;
+  try {
+    stats = computeStats(args);
+    fs.writeFileSync(STATS_TMP, JSON.stringify(stats));
+    r = await render(stats, args);
+  } finally { if (progress) progress.clear(); progress = null; }
   const first = r.results[0];
   const h = stats.habits, p = stats.power, g = stats.git;
   let copied = false;
@@ -791,10 +831,13 @@ async function runAll(args) {
   say(`  ${b('Recap')}  ${web ? `${target.split('#')[0].replace(/^https?:\/\//, '')}   ${dim('your numbers ride in the address after #, which is never sent')}` : home(first.html)}`);
   say();
   if (process.stdin.isTTY && tty) {
-    process.stdout.write(`  ${b('Press Enter')} to watch your year `);
+    process.stdout.write(`  ${b('▶ Press Enter')} to watch your year `);
     await new Promise((done) => { process.stdin.resume(); process.stdin.once('data', () => { process.stdin.pause(); done(); }); });
   }
-  if (!openTarget(target, r.browser)) say(`  Could not open it. Open this yourself: ${web ? target : pathToFileURL(first.html).href}`);
+  const opening = tty ? makeProgress() : null, stop = opening ? opening.spin('Opening your recap in your browser') : null;
+  const opened = openTarget(target, r.browser);
+  if (opening) { await new Promise((done) => setTimeout(done, 900)); stop(); opening.clear(); }
+  say(opened ? `  ${b('Open')}   ${dim('Your recap is in your browser. Press Play there.')}` : `  Could not open it. Open this yourself: ${web ? target : pathToFileURL(first.html).href}`);
   say();
 }
 
@@ -844,7 +887,7 @@ async function main() {
     if (cmd === 'stats') return;
     delete args.out;
   }
-  const r = render(stats, args);
+  const r = await render(stats, args);
   if (args.open) openTarget(await recapTarget(r.results[0], args), r.browser);
   console.log(JSON.stringify(r, null, 2));
   if (!r.browser) console.log('No Chrome, Chromium, Edge or Brave found: open the .html file and use "Save" on its last screen.');
